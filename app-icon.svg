@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    Icono maestro de Pelafly: un anillo segmentado, que es como se ve el reparto
+    de un gasto entre varios. Es puramente geometrico a proposito: sin texto, no
+    depende de que haya una fuente concreta al rasterizar, y se sigue leyendo a
+    40 px en la pantalla de inicio.
+
+    Cuadrado a sangre y sin esquinas redondeadas: iOS y Android aplican su
+    propia mascara, y redondearlo aqui dejaria un borde doble.
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3ad29f"/>
+      <stop offset="1" stop-color="#12996d"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <g transform="rotate(-90 512 512)" fill="none" stroke-linecap="butt" stroke-width="150">
+    <circle cx="512" cy="512" r="300" stroke="#ffffff"
+            stroke-dasharray="882.48 1002.48" stroke-dashoffset="0"/>
+    <circle cx="512" cy="512" r="300" stroke="#ffffff" stroke-opacity="0.75"
+            stroke-dasharray="529.49 1355.47" stroke-dashoffset="-922.48"/>
+    <circle cx="512" cy="512" r="300" stroke="#ffffff" stroke-opacity="0.5"
+            stroke-dasharray="352.99 1531.97" stroke-dashoffset="-1491.97"/>
+  </g>
+</svg>

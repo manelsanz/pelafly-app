@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover: la app pinta hasta el borde y el CSS respeta el
+         notch con env(safe-area-inset-*). -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Pelafly</title>
+
+    <!--
+      Jelly UI vendorizado en public/vendor/. Se sirve desde el bundle y no
+      desde jelly-ui.com a propósito: una app móvil tiene que arrancar sin red,
+      y un <script src> a un CDN la dejaría sin interfaz en modo avión.
+
+      Va antes que main.tsx: los dos son módulos y se ejecutan en orden, así que
+      los custom elements quedan registrados antes de que React monte.
+    -->
+    <script type="module" src="/vendor/jelly.js"></script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
