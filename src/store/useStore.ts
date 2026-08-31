@@ -198,7 +198,7 @@ function initialState(): State {
     transactions: {},
     budgets: {},
     importProfiles: {},
-    settings: { themeMode: "auto", accent: "mint", myPersonId: me.id },
+    settings: { themeMode: "auto", uiTheme: "auto", accent: "mint", myPersonId: me.id },
   };
 }
 
@@ -524,6 +524,21 @@ export const useStore = PERSIST
           importProfiles: state.importProfiles,
           settings: state.settings,
         }),
+        /**
+         * El `merge` por defecto de zustand es plano: `settings` guardado
+         * sustituye entero al de fábrica, así que un ajuste nuevo llega como
+         * `undefined` a quien ya tenga datos en `localStorage`. Fusionarlo a
+         * mano deja que los ajustes futuros estrenen su valor por defecto sin
+         * tener que subir `STORAGE_VERSION` y tirar los datos de todos.
+         */
+        merge: (persisted, current) => {
+          const saved = (persisted ?? {}) as Partial<State>;
+          return {
+            ...current,
+            ...saved,
+            settings: { ...current.settings, ...saved.settings },
+          };
+        },
       }),
     )
   : create<Store>()(creator);

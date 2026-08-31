@@ -7,18 +7,34 @@
  * está viendo sus propios movimientos.
  */
 import { useRef, useState } from "react";
-
+import { useNavigate } from "react-router-dom";
 import {
-  JAlert,
-  JButton,
-  JCard,
-  JCollapsible,
-  JInput,
-  JSelect,
-  JSwitch,
-  toast,
-} from "../ui/jelly";
-import { EmptyState, Field, PageHeader, SectionTitle } from "../components/common";
+  Block,
+  BlockFooter,
+  Button,
+  Card,
+  List,
+  ListInput,
+  ListItem,
+  NavbarBackLink,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Toggle,
+} from "konsta/react";
+
+import { toast } from "../ui/toast";
+import {
+  Alert,
+  Amount,
+  AppPage,
+  Collapsible,
+  EmptyState,
+  MediaEmoji,
+  SectionTitle,
+} from "../components/common";
 import {
   importBankFile,
   sniffBankFile,
@@ -42,6 +58,7 @@ const NONE = "__none__";
 
 export function ImportWizard() {
   const fileInput = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
 
   const accounts = useAccounts();
   const categories = useCategories();
@@ -131,7 +148,10 @@ export function ImportWizard() {
       if (added.added === 0 && added.duplicates > 0) {
         toast("Todo estaba ya importado", "info");
       } else {
-        toast(`${added.added} movimiento${added.added === 1 ? "" : "s"} importado${added.added === 1 ? "" : "s"}`, "success");
+        toast(
+          `${added.added} movimiento${added.added === 1 ? "" : "s"} importado${added.added === 1 ? "" : "s"}`,
+          "success",
+        );
       }
     } catch (error) {
       console.error(error);
@@ -147,32 +167,30 @@ export function ImportWizard() {
   };
 
   return (
-    <>
-      <PageHeader
-        title="Importar"
-        subtitle="Trae los movimientos del banco sin teclearlos"
-      />
-
+    <AppPage
+      title="Importar"
+      left={<NavbarBackLink text="Cuentas" onClick={() => navigate("/cuentas")} />}
+    >
       {step === "pick" && (
         <>
-          <JCard>
+          <Block strong inset>
             <EmptyState
               emoji="📥"
               title="Elige un fichero del banco"
               hint="Exporta tus movimientos desde la web o la app del banco en CSV (o TXT separado por tabuladores) y súbelo aquí. Se detectan solos el separador, la codificación y las columnas."
             />
-          </JCard>
+          </Block>
 
-          <div style={{ marginTop: 16 }}>
-            <JButton block size="large" onClick={() => fileInput.current?.click()}>
+          <Block>
+            <Button large rounded onClick={() => fileInput.current?.click()}>
               {busy ? "Leyendo..." : "Elegir fichero"}
-            </JButton>
-          </div>
+            </Button>
+          </Block>
 
           <input
             ref={fileInput}
             type="file"
-            className="hidden-file-input"
+            className="hidden"
             accept=".csv,.txt,.tsv,text/csv,text/plain"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
@@ -183,187 +201,195 @@ export function ImportWizard() {
           {profiles.length > 0 && (
             <>
               <SectionTitle>Perfiles guardados</SectionTitle>
-              <div className="list">
+              <List strong inset dividers>
                 {profiles.map((profile) => (
-                  <div className="list__item list__item--static" key={profile.id}>
-                    <span className="list__emoji" aria-hidden="true">
-                      🏦
-                    </span>
-                    <span className="list__body">
-                      <span className="list__title">{profile.name}</span>
-                      <span className="list__meta">
-                        Se aplicará solo si el nombre del fichero lo menciona
-                      </span>
-                    </span>
-                  </div>
+                  <ListItem
+                    key={profile.id}
+                    title={profile.name}
+                    footer="Se aplicará solo si el nombre del fichero lo menciona"
+                    media={<MediaEmoji>🏦</MediaEmoji>}
+                  />
                 ))}
-              </div>
+              </List>
             </>
           )}
         </>
       )}
 
       {step === "map" && sniff && mapping && (
-        <div className="stack--loose stack">
-          <JAlert tone="info" size="small">
+        <>
+          <Alert tone="info">
             <strong>{fileName}</strong> · {sniff.totalRows} filas · codificación {sniff.encoding} ·
             separador {sniff.delimiter === "\t" ? "tabulador" : `"${sniff.delimiter}"`}
-          </JAlert>
+          </Alert>
 
-          <div>
-            <SectionTitle>Vista previa</SectionTitle>
-            <PreviewTable sniff={sniff} mapping={mapping} />
-          </div>
+          <SectionTitle>Vista previa</SectionTitle>
+          <PreviewTable sniff={sniff} mapping={mapping} />
 
-          <div>
-            <SectionTitle>Qué es cada columna</SectionTitle>
-            <div className="form">
+          <SectionTitle>Qué es cada columna</SectionTitle>
+          <List strong inset>
+            <ColumnSelect
+              label="Fecha"
+              sniff={sniff}
+              value={mapping.date}
+              onChange={(value) => patchMapping({ date: value })}
+            />
+            <ColumnSelect
+              label="Concepto"
+              sniff={sniff}
+              value={mapping.description}
+              onChange={(value) => patchMapping({ description: value })}
+            />
+            <ColumnSelect
+              label="Importe (con signo)"
+              sniff={sniff}
+              value={mapping.amount}
+              onChange={(value) =>
+                // Importe con signo y par cargo/abono son excluyentes: usar
+                // los dos a la vez contaría el movimiento dos veces.
+                patchMapping(
+                  value === null ? { amount: null } : { amount: value, debit: null, credit: null },
+                )
+              }
+            />
+          </List>
+
+          <Collapsible header="El banco separa cargos y abonos en dos columnas">
+            <List strong inset>
               <ColumnSelect
-                label="Fecha"
+                label="Cargos (lo que sale)"
                 sniff={sniff}
-                value={mapping.date}
-                onChange={(value) => patchMapping({ date: value })}
+                value={mapping.debit}
+                onChange={(value) => patchMapping({ debit: value, amount: null })}
               />
               <ColumnSelect
-                label="Concepto"
+                label="Abonos (lo que entra)"
                 sniff={sniff}
-                value={mapping.description}
-                onChange={(value) => patchMapping({ description: value })}
+                value={mapping.credit}
+                onChange={(value) => patchMapping({ credit: value, amount: null })}
               />
-              <ColumnSelect
-                label="Importe (con signo)"
-                sniff={sniff}
-                value={mapping.amount}
-                onChange={(value) =>
-                  // Importe con signo y par cargo/abono son excluyentes: usar
-                  // los dos a la vez contaría el movimiento dos veces.
-                  patchMapping(
-                    value === null
-                      ? { amount: null }
-                      : { amount: value, debit: null, credit: null },
-                  )
+            </List>
+          </Collapsible>
+
+          <List strong inset>
+            <ColumnSelect
+              label="Saldo (opcional)"
+              sniff={sniff}
+              value={mapping.balance}
+              onChange={(value) => patchMapping({ balance: value })}
+            />
+          </List>
+
+          <Collapsible header="Ajustes finos">
+            <List strong inset>
+              <ListInput
+                label="Decimales"
+                type="select"
+                dropdown
+                value={mapping.decimal}
+                onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+                  patchMapping({ decimal: event.currentTarget.value as ColumnMapping["decimal"] })
+                }
+              >
+                <option value="auto">Detectar solo</option>
+                <option value="comma">Coma decimal (1.234,56)</option>
+                <option value="dot">Punto decimal (1,234.56)</option>
+              </ListInput>
+              <ListInput
+                label="Filas de cabecera a saltar"
+                type="text"
+                inputMode="numeric"
+                value={`${mapping.skipRows}`}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                  const parsed = Number.parseInt(event.currentTarget.value, 10);
+                  patchMapping({ skipRows: Number.isFinite(parsed) ? Math.max(0, parsed) : 0 });
+                }}
+              />
+              <ListItem
+                label
+                title="La primera fila útil son nombres de columna"
+                after={
+                  <Toggle
+                    component="div"
+                    checked={mapping.hasHeader}
+                    onChange={() => patchMapping({ hasHeader: !mapping.hasHeader })}
+                  />
                 }
               />
-
-              <JCollapsible header="El banco separa cargos y abonos en dos columnas">
-                <div className="form" style={{ marginTop: 10 }}>
-                  <ColumnSelect
-                    label="Cargos (lo que sale)"
-                    sniff={sniff}
-                    value={mapping.debit}
-                    onChange={(value) => patchMapping({ debit: value, amount: null })}
-                  />
-                  <ColumnSelect
-                    label="Abonos (lo que entra)"
-                    sniff={sniff}
-                    value={mapping.credit}
-                    onChange={(value) => patchMapping({ credit: value, amount: null })}
-                  />
-                </div>
-              </JCollapsible>
-
-              <ColumnSelect
-                label="Saldo (opcional)"
-                sniff={sniff}
-                value={mapping.balance}
-                onChange={(value) => patchMapping({ balance: value })}
-              />
-
-              <JCollapsible header="Ajustes finos">
-                <div className="form" style={{ marginTop: 10 }}>
-                  <Field label="Decimales">
-                    <JSelect
-                      value={mapping.decimal}
-                      onValueChange={(value) =>
-                        patchMapping({ decimal: value as ColumnMapping["decimal"] })
-                      }
-                      options={[
-                        { value: "auto", label: "Detectar solo" },
-                        { value: "comma", label: "Coma decimal (1.234,56)" },
-                        { value: "dot", label: "Punto decimal (1,234.56)" },
-                      ]}
-                    />
-                  </Field>
-
-                  <Field label="Filas de cabecera a saltar">
-                    <JInput
-                      value={`${mapping.skipRows}`}
-                      inputMode="numeric"
-                      onValueChange={(value) => {
-                        const parsed = Number.parseInt(value, 10);
-                        patchMapping({ skipRows: Number.isFinite(parsed) ? Math.max(0, parsed) : 0 });
-                      }}
-                    />
-                  </Field>
-
-                  <JSwitch
-                    checked={mapping.hasHeader}
-                    onCheckedChange={(checked) => patchMapping({ hasHeader: checked })}
-                  >
-                    La primera fila útil son nombres de columna
-                  </JSwitch>
-
-                  <JSwitch
+              <ListItem
+                label
+                title="Invertir el signo"
+                footer="Para bancos que exportan los gastos en positivo."
+                after={
+                  <Toggle
+                    component="div"
                     checked={mapping.invertSign}
-                    onCheckedChange={(checked) => patchMapping({ invertSign: checked })}
-                  >
-                    Invertir el signo
-                  </JSwitch>
-                  <p className="small muted" style={{ marginTop: -6 }}>
-                    Para bancos que exportan los gastos en positivo.
-                  </p>
-                </div>
-              </JCollapsible>
-            </div>
-          </div>
+                    onChange={() => patchMapping({ invertSign: !mapping.invertSign })}
+                  />
+                }
+              />
+            </List>
+          </Collapsible>
 
-          <div>
-            <SectionTitle>Dónde van</SectionTitle>
-            <div className="form">
-              <Field label="Cuenta">
-                <JSelect
-                  value={accountId}
-                  onValueChange={setAccountId}
-                  placeholder="Elige una cuenta"
-                  options={accounts.map((account) => ({
-                    value: account.id,
-                    label: `${account.emoji} ${account.name}`,
-                  }))}
-                />
-              </Field>
+          <SectionTitle>Dónde van</SectionTitle>
+          <List strong inset>
+            <ListInput
+              label="Cuenta"
+              type="select"
+              dropdown
+              value={accountId}
+              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+                setAccountId(event.currentTarget.value)
+              }
+            >
+              <option value="" disabled>
+                Elige una cuenta
+              </option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.emoji} {account.name}
+                </option>
+              ))}
+            </ListInput>
 
-              <Field label="Categoría por defecto (opcional)">
-                <JSelect
-                  value={categoryId}
-                  onValueChange={setCategoryId}
-                  placeholder="Dejar sin categoría"
-                  options={categories.map((category) => ({
-                    value: category.id,
-                    label: `${category.emoji} ${category.name}`,
-                  }))}
-                />
-              </Field>
+            <ListInput
+              label="Categoría por defecto (opcional)"
+              type="select"
+              dropdown
+              value={categoryId}
+              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+                setCategoryId(event.currentTarget.value)
+              }
+            >
+              <option value="">Dejar sin categoría</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.emoji} {category.name}
+                </option>
+              ))}
+            </ListInput>
 
-              <Field label="Guardar este mapeo como perfil">
-                <JInput
-                  value={profileName}
-                  onValueChange={setProfileName}
-                  placeholder="BBVA, Santander..."
-                />
-              </Field>
-              <p className="small muted" style={{ marginTop: -8 }}>
-                Se reaplicará solo cuando el nombre del fichero contenga ese texto.
-              </p>
-            </div>
-          </div>
+            <ListInput
+              label="Guardar este mapeo como perfil"
+              value={profileName}
+              placeholder="BBVA, Santander..."
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setProfileName(event.currentTarget.value)
+              }
+            />
+          </List>
+          <BlockFooter>
+            Se reaplicará solo cuando el nombre del fichero contenga ese texto.
+          </BlockFooter>
 
-          <div className="stack--tight stack">
-            <JButton block size="large" onClick={() => void runImport()}>
+          <Block className="space-y-2.5">
+            <Button large rounded onClick={() => void runImport()}>
               {busy ? "Importando..." : "Importar movimientos"}
-            </JButton>
-            <JButton
-              block
-              variant="platinum"
+            </Button>
+            <Button
+              tonal
+              rounded
+              large
               onClick={() => {
                 if (profileName.trim() && mapping) {
                   saveImportProfile(profileName.trim(), mapping);
@@ -372,17 +398,17 @@ export function ImportWizard() {
               }}
             >
               Guardar solo el perfil
-            </JButton>
-            <JButton block variant="platinum" onClick={reset}>
+            </Button>
+            <Button tonal rounded large onClick={reset}>
               Empezar de nuevo
-            </JButton>
-          </div>
-        </div>
+            </Button>
+          </Block>
+        </>
       )}
 
       {step === "done" && result && outcome && (
-        <div className="stack--loose stack">
-          <JAlert tone={outcome.added > 0 ? "success" : "info"}>
+        <>
+          <Alert tone={outcome.added > 0 ? "success" : "info"}>
             <strong>
               {outcome.added} movimiento{outcome.added === 1 ? "" : "s"} importado
               {outcome.added === 1 ? "" : "s"}
@@ -390,78 +416,81 @@ export function ImportWizard() {
             {outcome.duplicates > 0 &&
               ` · ${outcome.duplicates} ya estaba${outcome.duplicates === 1 ? "" : "n"} y se ha${outcome.duplicates === 1 ? "" : "n"} omitido`}
             {result.skipped > 0 && ` · ${result.skipped} fila(s) en blanco`}
-          </JAlert>
+          </Alert>
 
           {result.errors.length > 0 && (
-            <div>
-              <JAlert tone="warning" size="small">
+            <>
+              <Alert tone="warning">
                 {result.errors.length} fila{result.errors.length === 1 ? "" : "s"} no se
                 {result.errors.length === 1 ? "" : " han"} podido leer. El resto se ha importado.
-              </JAlert>
-              <div className="list" style={{ marginTop: 10 }}>
+              </Alert>
+              <List strong inset dividers>
                 {result.errors.slice(0, 12).map((error) => (
-                  <div className="list__item list__item--static" key={error.row}>
-                    <span className="list__emoji" aria-hidden="true">
-                      ⚠️
-                    </span>
-                    <span className="list__body">
-                      <span className="list__title small">Fila {error.row + 1}</span>
-                      <span className="list__meta">{error.message}</span>
-                      <span className="list__meta truncate">{error.raw}</span>
-                    </span>
-                  </div>
+                  <ListItem
+                    key={error.row}
+                    title={`Fila ${error.row + 1}`}
+                    footer={
+                      <>
+                        {error.message}
+                        <br />
+                        <span className="block truncate">{error.raw}</span>
+                      </>
+                    }
+                    media={<MediaEmoji>⚠️</MediaEmoji>}
+                  />
                 ))}
-              </div>
-            </div>
+              </List>
+            </>
           )}
 
           {result.transactions.length > 0 && (
-            <div>
+            <>
               <SectionTitle>Lo que se ha leído</SectionTitle>
-              <div className="list">
+              <List strong inset dividers>
                 {result.transactions.slice(0, 25).map((transaction) => (
-                  <div className="list__item list__item--static" key={transaction.dedupKey}>
-                    <span className="list__body">
-                      <span className="list__title truncate">
-                        {transaction.description || "Sin concepto"}
-                      </span>
-                      <span className="list__meta">{formatDate(transaction.date)}</span>
-                    </span>
-                    <span
-                      className={`amount ${transaction.amountCents >= 0 ? "amount--positive" : "amount--negative"}`}
-                    >
-                      {formatEurSigned(transaction.amountCents)}
-                    </span>
-                  </div>
+                  <ListItem
+                    key={transaction.dedupKey}
+                    title={transaction.description || "Sin concepto"}
+                    after={
+                      <Amount tone={transaction.amountCents >= 0 ? "positive" : "negative"}>
+                        {formatEurSigned(transaction.amountCents)}
+                      </Amount>
+                    }
+                    footer={formatDate(transaction.date)}
+                  />
                 ))}
-              </div>
+              </List>
               {result.transactions.length > 25 && (
-                <p className="small muted" style={{ marginTop: 8 }}>
+                <BlockFooter>
                   Y {result.transactions.length - 25} más. Están todos en Movimientos.
-                </p>
+                </BlockFooter>
               )}
-            </div>
+            </>
           )}
 
-          <div className="stack--tight stack">
+          <Block className="space-y-2.5">
             {profileName.trim() && mapping && (
-              <JButton
-                block
+              <Button
+                rounded
+                large
                 onClick={() => {
                   saveImportProfile(profileName.trim(), mapping);
                   toast(`Perfil "${profileName.trim()}" guardado`, "success");
                 }}
               >
                 Guardar el perfil "{profileName.trim()}"
-              </JButton>
+              </Button>
             )}
-            <JButton block variant="platinum" onClick={reset}>
+            <Button tonal rounded large onClick={reset}>
               Importar otro fichero
-            </JButton>
-          </div>
-        </div>
+            </Button>
+            <Button tonal rounded large onClick={() => navigate("/cuentas")}>
+              Ver los movimientos
+            </Button>
+          </Block>
+        </>
       )}
-    </>
+    </AppPage>
   );
 }
 
@@ -480,23 +509,24 @@ function ColumnSelect({
   const header = sniff.preview[sniff.headerRow] ?? [];
   const columnCount = Math.max(...sniff.preview.map((row) => row.length), header.length);
 
-  const options = [
-    { value: NONE, label: "— ninguna —" },
-    ...Array.from({ length: columnCount }, (_, index) => ({
-      value: `${index}`,
-      // El nombre de la cabecera ayuda mucho más que "Columna 3".
-      label: header[index]?.trim() ? `${index + 1}. ${header[index]}` : `Columna ${index + 1}`,
-    })),
-  ];
-
   return (
-    <Field label={label}>
-      <JSelect
-        value={value === null ? NONE : `${value}`}
-        onValueChange={(next) => onChange(next === NONE ? null : Number(next))}
-        options={options}
-      />
-    </Field>
+    <ListInput
+      label={label}
+      type="select"
+      dropdown
+      value={value === null ? NONE : `${value}`}
+      onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+        onChange(event.currentTarget.value === NONE ? null : Number(event.currentTarget.value))
+      }
+    >
+      <option value={NONE}>— ninguna —</option>
+      {Array.from({ length: columnCount }, (_, index) => (
+        <option key={index} value={`${index}`}>
+          {/* El nombre de la cabecera ayuda mucho más que "Columna 3". */}
+          {header[index]?.trim() ? `${index + 1}. ${header[index]}` : `Columna ${index + 1}`}
+        </option>
+      ))}
+    </ListInput>
   );
 }
 
@@ -514,31 +544,38 @@ function PreviewTable({ sniff, mapping }: { sniff: CsvSniff; mapping: ColumnMapp
     return null;
   };
 
+  // La tabla es más ancha que la pantalla casi siempre: scrollea por su cuenta
+  // dentro de la tarjeta en vez de estirar la página entera.
   return (
-    <div className="preview-wrap">
-      <table className="preview">
-        <thead>
-          <tr>
+    <Card contentWrap={false} className="overflow-x-auto">
+      <Table>
+        <TableHead>
+          <TableRow header>
             {Array.from({ length: columnCount }, (_, index) => {
               const role = roleOf(index);
               return (
-                <th key={index}>
-                  {role ?? <span className="muted">col {index + 1}</span>}
-                </th>
+                <TableCell key={index} header className="h-9 whitespace-nowrap px-3">
+                  {role ?? <span className="opacity-50">col {index + 1}</span>}
+                </TableCell>
               );
             })}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {sniff.preview.slice(0, 8).map((row, rowIndex) => (
-            <tr key={rowIndex} data-header={rowIndex === sniff.headerRow}>
+            <TableRow key={rowIndex}>
               {Array.from({ length: columnCount }, (_, index) => (
-                <td key={index}>{row[index] ?? ""}</td>
+                <TableCell
+                  key={index}
+                  className={`h-9 max-w-48 truncate px-3 text-xs ${rowIndex === sniff.headerRow ? "font-bold" : ""}`}
+                >
+                  {row[index] ?? ""}
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </Card>
   );
 }

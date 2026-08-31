@@ -11,16 +11,6 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Pelafly</title>
-
-    <!--
-      Jelly UI vendorizado en public/vendor/. Se sirve desde el bundle y no
-      desde jelly-ui.com a propósito: una app móvil tiene que arrancar sin red,
-      y un <script src> a un CDN la dejaría sin interfaz en modo avión.
-
-      Va antes que main.tsx: los dos son módulos y se ejecutan en orden, así que
-      los custom elements quedan registrados antes de que React monte.
-    -->
-    <script type="module" src="/vendor/jelly.js"></script>
   </head>
 
   <body>

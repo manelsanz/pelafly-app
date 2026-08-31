@@ -53,19 +53,13 @@ export function MonthBars({
         ))}
       </div>
 
-      <div className="legend" style={{ marginTop: 6 }}>
+      <div className="mt-1.5 flex gap-3.5 text-[11px] opacity-60">
         <span>
-          <span
-            className="legend__dot"
-            style={{ background: "var(--jelly-color-background-mint)" }}
-          />
+          <span className="legend__dot" style={{ background: "var(--tone-positive)" }} />
           Entra
         </span>
         <span>
-          <span
-            className="legend__dot"
-            style={{ background: "var(--jelly-color-background-rose)" }}
-          />
+          <span className="legend__dot" style={{ background: "var(--tone-negative)" }} />
           Sale
         </span>
       </div>

@@ -6,8 +6,8 @@
  * en cada pulsación y no dejaría escribir "12," para seguir por los decimales.
  */
 import { useEffect, useState } from "react";
+import { ListInput } from "konsta/react";
 
-import { JInput } from "../ui/jelly";
 import { centsToInput, parseAmountInput, type Cents } from "../lib/money";
 
 export function AmountField({
@@ -36,13 +36,14 @@ export function AmountField({
   }, [cents]);
 
   return (
-    <JInput
+    <ListInput
       label={label}
       value={text}
       placeholder={placeholder}
       // `decimal` abre el teclado numérico con separador en iOS y Android.
       inputMode="decimal"
-      onValueChange={(next) => {
+      onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+        const next = event.currentTarget.value;
         setText(next);
         onChange(parseAmountInput(next));
       }}

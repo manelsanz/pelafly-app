@@ -6,9 +6,8 @@ Dos cosas en una:
 
 - **Grupos.** Un piso, un viaje, una cena. Metes los gastos y la app calcula
   quién debe qué a quién, y el menor número de pagos para quedar en paz.
-- **Movimientos.** Tus gastos e ingresos, con resumen mensual y anual,
-  presupuestos por categoría e importación de extractos del banco para no
-  teclearlos a mano.
+- **Cuentas.** Tus gastos e ingresos, con resumen mensual y anual, presupuestos
+  por categoría e importación de extractos del banco para no teclearlos a mano.
 
 Multiplataforma con Tauri 2: escritorio (macOS, Windows, Linux), Android e iOS
 desde el mismo código.
@@ -17,7 +16,7 @@ desde el mismo código.
 
 | Capa | Qué |
 |---|---|
-| Interfaz | React 19 + TypeScript, [Jelly UI](https://jelly-ui.com/) (Web Components) |
+| Interfaz | React 19 + TypeScript, [Konsta UI](https://konstaui.com/) con tema iOS/Material elegible |
 | Estado | Zustand 5, en memoria y persistido en `localStorage` |
 | Cálculo | Rust (reparto de gastos, liquidación, importación, agregación) |
 | Empaquetado | Tauri 2 + Vite 7 |
@@ -137,55 +136,85 @@ tests.
 
 ```
 src/
-  ui/jelly.tsx        Wrappers de React sobre los Web Components de Jelly
+  ui/toast.tsx        Avisos emergentes (Toast de Konsta) con API de función suelta
   lib/api.ts          Puente tipado con los comandos de Rust
   lib/hooks.ts        Hooks que llaman a Rust y descartan respuestas obsoletas
   lib/money.ts        Formato e interpretación de importes
   store/              Modelo de dominio y estado (Zustand)
-  screens/            Resumen, Grupos, Movimientos, Importar, Ajustes
-  components/         Piezas compartidas (gráfica, campos, tarjetas)
-public/vendor/
-  jelly.js            Jelly UI vendorizado
+  ui/icons.tsx        Iconos de la cáscara (SVG a mano, sin librería)
+  screens/            Resumen, Cuentas, Grupos, Configuración
+  components/common   Shell de pantalla (AppPage) y piezas compartidas
+  components/         Gráfica, campos de importe y formulario de gasto
 src-tauri/src/        El backend descrito arriba
 ```
 
-### Sobre Jelly UI
+### Navegación
 
-Jelly se distribuye como un `<script>` a `jelly-ui.com`. Aquí está
-**vendorizado** en `public/vendor/jelly.js`: una app móvil tiene que arrancar
-sin red, y un CDN la dejaría sin interfaz en modo avión. Para actualizarla:
+Cuatro secciones, y nada más en la barra inferior:
 
-```bash
-curl -sL https://jelly-ui.com/dist/jelly.js -o public/vendor/jelly.js
-```
+| Pestaña | Ruta | Qué hay |
+|---|---|---|
+| **Resumen** | `/` | Entra, sale, deudas por grupo, presupuestos y en qué se va el mes |
+| **Cuentas** | `/cuentas` | Tus cuentas con su saldo y, debajo, los movimientos del mes |
+| **Grupos** | `/grupos` | Los grupos y las personas con las que repartes gastos |
+| **Configuración** | `/configuracion` | Apariencia, categorías, presupuestos y datos |
 
-Un detalle con el que hay que contar al maquetar: **cada componente de Jelly
-lleva dentro un `<canvas>` que se sale unos 30 px del elemento**, porque el
-efecto de gelatina necesita sitio para abultarse al pulsarlo. En un componente
-a todo el ancho eso empuja el documento de lado y la app se puede arrastrar. Por
-eso el contenedor con scroll lleva `overflow-x: hidden`.
+Importar un extracto no es un sitio donde se viva, es algo que se hace de vez en
+cuando, así que cuelga de Cuentas en `/cuentas/importar`. Al ser una ruta hija,
+la pestaña de Cuentas sigue encendida mientras se importa.
 
-Y por eso mismo la app tiene **un único elemento con scroll** (`.app__main`):
-la página en sí lleva `overflow: hidden` y la barra de navegación es un hijo más
-de la columna, no algo fijo.
+Cuentas y movimientos comparten pantalla porque son la misma pregunta de cerca y
+de lejos: cuánto tengo y en qué se ha ido. Tocar una cuenta filtra la lista de
+abajo en vez de llevar a otra pantalla.
 
-Los diálogos no llevan scroll propio, porque `jelly-dialog` ya trae el suyo
-dentro del shadow DOM (`::part(dialog)`, `overflow: auto` en los dos ejes).
-Añadirle otro daba dos barras anidadas. Pero ese contenedor sufre el mismo
-problema de los canvas, así que hay dos ajustes en `styles.css`:
+Los saldos de cuenta se suman en TypeScript y no con el `summarize` de Rust a
+propósito: aquel descarta los movimientos marcados como excluidos, que es lo
+correcto para un informe de gasto, pero un traspaso entre cuentas propias sí
+mueve dinero de verdad y tiene que contar para el saldo.
 
-- `jelly-dialog::part(dialog) { overflow-x: hidden }` para el eje horizontal.
-- `padding-bottom` en `.dialog-body`, para que el canvas del último botón quede
-  dentro de la caja. **No se puede recortar** con `overflow: clip`: el
-  desplegable de `jelly-select` vive dentro de ese contenedor y no porteado al
-  `<body>`, así que recortarlo lo dejaría cortado al abrirse.
+### Sobre Konsta UI
 
-Sus componentes son Web Components, no componentes de React, así que hay una
-capa de wrappers en `src/ui/jelly.tsx` que resuelve tres desajustes: los
-`CustomEvent` que React no cablea solo, los atributos (que se aplican
-imperativamente, porque React 19 asignaría propiedades que en Jelly son de solo
-lectura) y los booleanos, que Jelly lee por presencia del atributo. Usa siempre
-los wrappers (`JButton`, `JInput`, ...) y no las etiquetas `<jelly-*>` directas.
+La interfaz usa [Konsta UI](https://konstaui.com/), que trae dos temas nativos:
+**iOS** y **Material (Android)**. En Configuración se elige cuál: "auto" lo deduce de
+la plataforma en `src/lib/platform.ts` mirando el user agent del WebView
+(Android → material, el resto → ios), y iOS/Material lo fuerzan. El cambio es en
+caliente, sin recargar, y sirve para ver los dos temas desde el escritorio.
+
+El modo oscuro va aparte, también en Configuración ("auto" sigue al sistema), y se
+aplica como clase `dark` en `<html>`, que es la que consumen los componentes de
+Konsta.
+
+Cada pantalla monta su propia `Page` de Konsta, que es el elemento con scroll, y
+un `Navbar large` con el título. La `Tabbar` va fija encima de todo y las
+páginas le reservan su hueco con la clase `page-with-tabbar`. El `Navbar` tiene
+que ser hijo directo de la `Page`: Konsta engancha el colapso del título grande
+al scroll de su nodo padre.
+
+Los iconos de la barra inferior y de los botones de borrar son SVG escritos a
+mano en `src/ui/icons.tsx`, no una librería: hacen falta ocho. Los emojis que
+siguen saliendo por la app son otra cosa: son datos que elige el usuario para
+sus categorías, cuentas y grupos.
+
+Konsta v5 se construye con Tailwind CSS v4: `styles.css` importa
+`konsta/react/theme.css` tras `tailwindcss` (plugin `@tailwindcss/vite`) y las
+clases que usan los componentes se generan al compilar.
+
+`styles.css` se queda con lo que no tiene componente en Konsta ni utilidad en
+Tailwind: la gráfica de barras, el desglose por categorías, el selector de mes y
+los selectores de icono y de color. Las superficies, los textos y los bordes salen de los tokens
+de Konsta; mantener una paleta propia en paralelo era la forma segura de que el
+modo oscuro acabase a medias en cuanto los dos juegos se separasen.
+
+Un detalle que muerde: Konsta compone sus clases con `tailwind-merge`, que no
+reconoce sus propias utilidades (`mx-safe-4`, `bottom-safe-4`...) como
+conflictos. Sobrescribirlas con `className` no siempre gana; cuando hace falta,
+va por `style` en línea (lo hace el toast para subirse por encima de la Tabbar).
+
+El color de acento elegido en Configuración funciona con la paleta "brand" de Konsta:
+cada acento define un `--color-brand-*` y se activa poniendo la clase
+`k-color-brand-<nombre>` en la raíz; Konsta genera toda la paleta derivada. Ojo
+con `--k-color-primary` y compañía: ya vienen como `rgb(r g b)` completo, así
+que se usan tal cual, sin envolver en `rgb()`.
 
 ## Estado y siguientes pasos
 

@@ -7,10 +7,21 @@
  * y la que decide las deudas de verdad es la de Rust.
  */
 import { useEffect, useMemo, useState } from "react";
+import {
+  Block,
+  BlockTitle,
+  Button,
+  Checkbox,
+  List,
+  ListInput,
+  ListItem,
+  Segmented,
+  SegmentedButton,
+} from "konsta/react";
 
-import { JButton, JCheckbox, JInput, JSegmented, JSelect, toast } from "../ui/jelly";
+import { toast } from "../ui/toast";
 import { AmountField } from "./AmountField";
-import { DateField, Field } from "./common";
+import { Amount, DateField } from "./common";
 import { computeGroup, type ExpenseInput, type SplitMode } from "../lib/api";
 import { centsToInput, formatEur, parseAmountInput, type Cents } from "../lib/money";
 import { today } from "../lib/dates";
@@ -158,115 +169,132 @@ export function ExpenseForm({
     mode === "exact" ? "Importe" : mode === "percent" ? "Porcentaje" : "Partes";
 
   return (
-    <div className="dialog-body form">
-      <h2 className="dialog-title">{initial ? "Editar gasto" : "Nuevo gasto"}</h2>
-
-      <Field label="Concepto">
-        <JInput
+    <>
+      <List strong inset>
+        <ListInput
+          label="Concepto"
           value={description}
-          onValueChange={setDescription}
           placeholder="Cena, alquiler, gasolina..."
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setDescription(event.currentTarget.value)}
         />
-      </Field>
-
-      <div className="form__row">
-        <Field label="Importe total">
-          <AmountField cents={amountCents} onChange={setAmountCents} />
-        </Field>
+        <AmountField label="Importe total" cents={amountCents} onChange={setAmountCents} />
         <DateField label="Fecha" value={date} onChange={setDate} />
-      </div>
-
-      <Field label="Quién ha pagado">
-        <JSelect
+        <ListInput
+          label="Quién ha pagado"
+          type="select"
+          dropdown
           value={payerId}
-          onValueChange={setPayerId}
-          placeholder="Elige a alguien"
-          options={members.map((member) => ({
-            value: member.id,
-            label: `${member.emoji} ${member.name}`,
-          }))}
-        />
-      </Field>
-
-      <Field label="Categoría (opcional)">
-        <JSelect
+          onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setPayerId(event.currentTarget.value)}
+        >
+          <option value="" disabled>
+            Elige a alguien
+          </option>
+          {members.map((member) => (
+            <option key={member.id} value={member.id}>
+              {member.emoji} {member.name}
+            </option>
+          ))}
+        </ListInput>
+        <ListInput
+          label="Categoría (opcional)"
+          type="select"
+          dropdown
           value={categoryId}
-          onValueChange={setCategoryId}
-          placeholder="Sin categoría"
-          options={categories.map((category) => ({
-            value: category.id,
-            label: `${category.emoji} ${category.name}`,
-          }))}
-        />
-      </Field>
+          onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setCategoryId(event.currentTarget.value)}
+        >
+          <option value="">Sin categoría</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.emoji} {category.name}
+            </option>
+          ))}
+        </ListInput>
+      </List>
 
-      <Field label="Cómo se reparte">
-        <JSegmented
-          value={mode}
-          onValueChange={(next) => setMode(next as SplitMode)}
-          options={MODES}
-          label="Modo de reparto"
-        />
-      </Field>
+      <BlockTitle>Cómo se reparte</BlockTitle>
+      <Block>
+        <Segmented rounded>
+          {MODES.map((option) => (
+            <SegmentedButton
+              key={option.value}
+              active={mode === option.value}
+              onClick={() => setMode(option.value)}
+            >
+              {option.label}
+            </SegmentedButton>
+          ))}
+        </Segmented>
+      </Block>
 
-      <Field label="Entre quién">
-        <div className="stack--tight stack">
-          {members.map((member) => {
-            const included = participants.includes(member.id);
-            return (
-              <div className="row" key={member.id} style={{ gap: 10 }}>
-                <span className="grow">
-                  <JCheckbox
-                    checked={included}
-                    onCheckedChange={(checked) =>
-                      setParticipants((current) =>
-                        checked
-                          ? [...current, member.id]
-                          : current.filter((id) => id !== member.id),
-                      )
-                    }
-                  >
-                    {member.emoji} {member.name}
-                  </JCheckbox>
-                </span>
-
-                {included && mode !== "equal" && (
-                  <span style={{ width: 108, flex: "none" }}>
-                    <JInput
-                      size="small"
-                      label={`${valueLabel} de ${member.name}`}
-                      value={values[member.id] ?? ""}
-                      inputMode={mode === "shares" ? "numeric" : "decimal"}
-                      placeholder={mode === "shares" ? "1" : "0"}
-                      onValueChange={(next) =>
-                        setValues((current) => ({ ...current, [member.id]: next }))
-                      }
-                    />
+      <BlockTitle>Entre quién</BlockTitle>
+      <List strong inset>
+        {members.map((member) => {
+          const included = participants.includes(member.id);
+          return (
+            // `component="div"` en el Checkbox porque el propio ListItem ya es
+            // un <label>: anidar otro dentro no es HTML válido.
+            <ListItem
+              key={member.id}
+              label
+              title={`${member.emoji} ${member.name}`}
+              media={
+                <Checkbox
+                  component="div"
+                  checked={included}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                    const { checked } = event.currentTarget;
+                    setParticipants((current) =>
+                      checked
+                        ? [...current, member.id]
+                        : current.filter((id) => id !== member.id),
+                    );
+                  }}
+                />
+              }
+              after={
+                included ? (
+                  <span className="flex flex-col items-end gap-1">
+                    {mode !== "equal" && (
+                      <input
+                        className="value-input"
+                        aria-label={`${valueLabel} de ${member.name}`}
+                        value={values[member.id] ?? ""}
+                        inputMode={mode === "shares" ? "numeric" : "decimal"}
+                        placeholder={mode === "shares" ? "1" : "0"}
+                        onChange={(event) =>
+                          setValues((current) => ({
+                            ...current,
+                            [member.id]: event.currentTarget.value,
+                          }))
+                        }
+                      />
+                    )}
+                    <Amount tone="muted">
+                      <span className="text-xs">
+                        {preview[member.id] === undefined ? "—" : formatEur(preview[member.id])}
+                      </span>
+                    </Amount>
                   </span>
-                )}
-
-                {included && (
-                  <span className="amount small muted" style={{ width: 78, textAlign: "end" }}>
-                    {preview[member.id] === undefined ? "—" : formatEur(preview[member.id])}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </Field>
+                ) : undefined
+              }
+            />
+          );
+        })}
+      </List>
 
       {mode === "exact" && amountCents !== null && (
         <ExactSumHint amountCents={amountCents} shares={shares} />
       )}
 
-      <div className="form__actions">
-        <JButton variant="platinum" onClick={onCancel}>
+      <Block className="flex gap-2.5">
+        <Button tonal rounded large onClick={onCancel}>
           Cancelar
-        </JButton>
-        <JButton onClick={submit}>{initial ? "Guardar" : "Añadir"}</JButton>
-      </div>
-    </div>
+        </Button>
+        <Button rounded large onClick={submit}>
+          {initial ? "Guardar" : "Añadir"}
+        </Button>
+      </Block>
+    </>
   );
 }
 
@@ -287,10 +315,10 @@ function ExactSumHint({
   const diff = Math.abs(amountCents) - sum;
   if (diff === 0) return null;
   return (
-    <p className="small" style={{ color: "var(--jelly-color-background-amber)" }}>
+    <Block className="text-warning text-xs">
       Los importes suman {formatEur(sum)} y el gasto es de {formatEur(Math.abs(amountCents))}:{" "}
       {diff > 0 ? `faltan ${formatEur(diff)}` : `sobran ${formatEur(-diff)}`}. La diferencia se
       repartirá entre los participantes.
-    </p>
+    </Block>
   );
 }

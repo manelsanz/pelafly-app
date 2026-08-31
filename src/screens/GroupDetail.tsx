@@ -1,20 +1,34 @@
 /** Un grupo: quién debe qué, los gastos y las liquidaciones. */
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-
+import { useNavigate, useParams } from "react-router-dom";
 import {
-  JAlert,
-  JButton,
-  JCard,
-  JDialog,
-  JIconButton,
-  JInput,
-  JSelect,
-  toast,
-} from "../ui/jelly";
+  Block,
+  Button,
+  Card,
+  List,
+  ListButton,
+  ListInput,
+  ListItem,
+  NavbarBackLink,
+} from "konsta/react";
+
+import { toast } from "../ui/toast";
+import { IconTrash } from "../ui/icons";
 import { AmountField } from "../components/AmountField";
 import { ExpenseForm, type ExpenseDraft } from "../components/ExpenseForm";
-import { DateField, EmptyState, Field, PageHeader, SectionTitle } from "../components/common";
+import {
+  Alert,
+  Amount,
+  AppPage,
+  DANGER_COLORS,
+  Caption,
+  DateField,
+  EmptyState,
+  MediaEmoji,
+  PopupPage,
+  SectionTitle,
+  toneOf,
+} from "../components/common";
 import { useGroupReport } from "../lib/hooks";
 import {
   useCategories,
@@ -44,9 +58,9 @@ export function GroupDetail() {
   const addSettlement = useStore((state) => state.addSettlement);
   const removeSettlement = useStore((state) => state.removeSettlement);
 
-  const [expenseDialog, setExpenseDialog] = useState(false);
+  const [expenseSheet, setExpenseSheet] = useState(false);
   const [editing, setEditing] = useState<GroupExpense | undefined>();
-  const [settleDialog, setSettleDialog] = useState(false);
+  const [settleSheet, setSettleSheet] = useState(false);
 
   const members = useMemo(
     () => (group?.memberIds ?? []).map((id) => peopleById[id]).filter(Boolean),
@@ -55,24 +69,30 @@ export function GroupDetail() {
 
   const report = useGroupReport(group?.memberIds ?? [], expenses, settlements);
 
+  const backToGroups = <NavbarBackLink text="Grupos" onClick={() => navigate("/grupos")} />;
+
   if (!group || group.deletedAt) {
     return (
-      <>
-        <PageHeader title="Grupo no encontrado" />
-        <JCard>
+      <AppPage title="Grupo no encontrado" left={backToGroups}>
+        <Block strong inset>
           <EmptyState emoji="🤷" title="Este grupo ya no existe" />
-        </JCard>
-        <div style={{ marginTop: 12 }}>
-          <JButton block onClick={() => navigate("/grupos")}>
+        </Block>
+        <Block>
+          <Button large rounded onClick={() => navigate("/grupos")}>
             Volver a grupos
-          </JButton>
-        </div>
-      </>
+          </Button>
+        </Block>
+      </AppPage>
     );
   }
 
   const myBalance =
     report?.balances.find((balance) => balance.personId === myPersonId)?.netCents ?? 0;
+
+  const closeExpenseSheet = () => {
+    setExpenseSheet(false);
+    setEditing(undefined);
+  };
 
   const saveExpense = (draft: ExpenseDraft) => {
     const payload = {
@@ -91,303 +111,247 @@ export function GroupDetail() {
       addExpense({ groupId, ...payload });
       toast("Gasto añadido", "success");
     }
-    setExpenseDialog(false);
-    setEditing(undefined);
+    closeExpenseSheet();
   };
 
   return (
-    <>
-      <PageHeader
-        title={`${group.emoji} ${group.name}`}
-        subtitle={
-          report
-            ? `${formatEur(report.totalSpentCents)} en total · ${members.length} persona${members.length === 1 ? "" : "s"}`
-            : undefined
-        }
-        action={
-          <JIconButton label="Volver a grupos" onClick={() => navigate("/grupos")}>
-            ✕
-          </JIconButton>
-        }
-      />
-
+    <AppPage title={`${group.emoji} ${group.name}`} left={backToGroups}>
       {/* Lo primero que se quiere saber al abrir un grupo. */}
-      <JCard>
-        <div className="tile__label">Tu situación</div>
-        <div
-          className={`tile__value amount ${myBalance > 0 ? "amount--positive" : myBalance < 0 ? "amount--negative" : ""}`}
-        >
-          {myBalance === 0 ? "Estás en paz" : formatEurSigned(myBalance)}
+      <Card>
+        <Caption>Tu situación</Caption>
+        <div className="text-[26px] font-bold tracking-tight">
+          <Amount tone={toneOf(myBalance)}>
+            {myBalance === 0 ? "Estás en paz" : formatEurSigned(myBalance)}
+          </Amount>
         </div>
-        <div className="tile__hint">
+        <div className="mt-1 text-xs opacity-60">
           {myBalance > 0
             ? "Te deben este dinero"
             : myBalance < 0
               ? "Debes este dinero"
               : "No debes nada y no te deben nada"}
         </div>
-      </JCard>
+        {report && (
+          <div className="mt-1 text-xs opacity-60">
+            {formatEur(report.totalSpentCents)} en total · {members.length} persona
+            {members.length === 1 ? "" : "s"}
+          </div>
+        )}
+      </Card>
 
       {report?.warnings.map((warning) => (
-        <div key={warning.expenseId + warning.message} style={{ marginTop: 12 }}>
-          <JAlert tone="warning" size="small">
-            {warning.message}
-          </JAlert>
-        </div>
+        <Alert key={warning.expenseId + warning.message} tone="warning">
+          {warning.message}
+        </Alert>
       ))}
 
       {report && report.transfers.length > 0 && (
         <>
           <SectionTitle>Cómo quedar en paz</SectionTitle>
-          <div className="list">
+          <List strong inset dividers>
             {report.transfers.map((transfer) => {
               const from = peopleById[transfer.fromPersonId];
               const to = peopleById[transfer.toPersonId];
               return (
-                <div
-                  className="list__item list__item--static"
+                <ListItem
                   key={`${transfer.fromPersonId}-${transfer.toPersonId}-${transfer.amountCents}`}
-                >
-                  <span className="list__emoji" aria-hidden="true">
-                    →
-                  </span>
-                  <span className="list__body">
-                    <span className="list__title">
-                      {from?.name ?? "?"} paga a {to?.name ?? "?"}
-                    </span>
-                    <span className="list__meta">
-                      {report.transfers.length} pago
-                      {report.transfers.length === 1 ? "" : "s"} para saldar el grupo
-                    </span>
-                  </span>
-                  <span className="amount">{formatEur(transfer.amountCents)}</span>
-                </div>
+                  title={`${from?.name ?? "?"} paga a ${to?.name ?? "?"}`}
+                  after={<Amount>{formatEur(transfer.amountCents)}</Amount>}
+                  media={<MediaEmoji>→</MediaEmoji>}
+                />
               );
             })}
-          </div>
-          <div style={{ marginTop: 12 }}>
-            <JButton variant="platinum" block onClick={() => setSettleDialog(true)}>
-              Registrar un pago
-            </JButton>
-          </div>
+            <ListButton onClick={() => setSettleSheet(true)}>Registrar un pago</ListButton>
+          </List>
         </>
       )}
 
-      <SectionTitle>Saldos</SectionTitle>
-      <div className="list">
-        {(report?.balances ?? []).map((balance) => {
-          const person = peopleById[balance.personId];
-          return (
-            <div className="list__item list__item--static" key={balance.personId}>
-              <span className="list__emoji" aria-hidden="true">
-                {person?.emoji ?? "❓"}
-              </span>
-              <span className="list__body">
-                <span className="list__title">
-                  {person?.name ?? "Alguien que ya no está"}
-                  {balance.personId === myPersonId ? " (tú)" : ""}
-                </span>
-                <span className="list__meta">
-                  Puso {formatEur(balance.paidCents)} · le toca {formatEur(balance.owedCents)}
-                  {balance.settledCents !== 0 && ` · pagos ${formatEurSigned(balance.settledCents)}`}
-                </span>
-              </span>
-              <span
-                className={`amount ${balance.netCents > 0 ? "amount--positive" : balance.netCents < 0 ? "amount--negative" : "muted"}`}
-              >
-                {balance.netCents === 0 ? "0 €" : formatEurSigned(balance.netCents)}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      {report && report.balances.length > 0 && (
+        <>
+          <SectionTitle>Saldos</SectionTitle>
+          <List strong inset dividers>
+            {report.balances.map((balance) => {
+              const person = peopleById[balance.personId];
+              return (
+                <ListItem
+                  key={balance.personId}
+                  title={`${person?.name ?? "Alguien que ya no está"}${balance.personId === myPersonId ? " (tú)" : ""}`}
+                  after={
+                    <Amount tone={toneOf(balance.netCents)}>
+                      {balance.netCents === 0 ? "0 €" : formatEurSigned(balance.netCents)}
+                    </Amount>
+                  }
+                  footer={
+                    <>
+                      Puso {formatEur(balance.paidCents)} · le toca {formatEur(balance.owedCents)}
+                      {balance.settledCents !== 0 &&
+                        ` · pagos ${formatEurSigned(balance.settledCents)}`}
+                    </>
+                  }
+                  media={<MediaEmoji>{person?.emoji ?? "❓"}</MediaEmoji>}
+                />
+              );
+            })}
+          </List>
+        </>
+      )}
 
       <SectionTitle>Gastos</SectionTitle>
       {expenses.length === 0 ? (
-        <JCard>
+        <Block strong inset>
           <EmptyState emoji="🧾" title="Sin gastos todavía" hint="Añade el primero abajo." />
-        </JCard>
+        </Block>
       ) : (
-        <div className="list">
+        <List strong inset dividers>
           {expenses.map((expense) => {
             const payer = peopleById[expense.paidBy[0]?.personId ?? ""];
             return (
-              <button
-                type="button"
-                className="list__item"
+              <ListItem
+                link
                 key={expense.id}
                 onClick={() => {
                   setEditing(expense);
-                  setExpenseDialog(true);
+                  setExpenseSheet(true);
                 }}
-              >
-                <span className="list__emoji" aria-hidden="true">
-                  {expense.categoryId
-                    ? (categories.find((c) => c.id === expense.categoryId)?.emoji ?? "🧾")
-                    : "🧾"}
-                </span>
-                <span className="list__body">
-                  <span className="list__title truncate">{expense.description}</span>
-                  <span className="list__meta">
-                    {formatDate(expense.date)} · pagó {payer?.name ?? "?"} ·{" "}
-                    {expense.shares.length} participante
+                title={expense.description}
+                after={<Amount>{formatEur(expense.amountCents)}</Amount>}
+                footer={
+                  <>
+                    {formatDate(expense.date)} · pagó {payer?.name ?? "?"} · {expense.shares.length}{" "}
+                    participante
                     {expense.shares.length === 1 ? "" : "s"}
-                  </span>
-                </span>
-                <span className="amount">{formatEur(expense.amountCents)}</span>
-              </button>
+                  </>
+                }
+                media={
+                  <MediaEmoji>
+                    {expense.categoryId
+                      ? (categories.find((c) => c.id === expense.categoryId)?.emoji ?? "🧾")
+                      : "🧾"}
+                  </MediaEmoji>
+                }
+              />
             );
           })}
-        </div>
+        </List>
       )}
 
       {settlements.length > 0 && (
         <>
           <SectionTitle>Pagos registrados</SectionTitle>
-          <div className="list">
+          <List strong inset dividers>
             {settlements.map((settlement) => {
               const from = peopleById[settlement.fromPersonId];
               const to = peopleById[settlement.toPersonId];
               return (
-                <div className="list__item list__item--static" key={settlement.id}>
-                  <span className="list__emoji" aria-hidden="true">
-                    ✅
-                  </span>
-                  <span className="list__body">
-                    <span className="list__title">
-                      {from?.name ?? "?"} → {to?.name ?? "?"}
+                <ListItem
+                  key={settlement.id}
+                  title={`${from?.name ?? "?"} → ${to?.name ?? "?"}`}
+                  after={
+                    <span className="flex items-center gap-2">
+                      <Amount>{formatEur(settlement.amountCents)}</Amount>
+                      <Button
+                        clear
+                        small
+                        aria-label={`Borrar el pago de ${from?.name ?? "?"}`}
+                        onClick={() => {
+                          removeSettlement(settlement.id);
+                          toast("Pago borrado");
+                        }}
+                      >
+                        <IconTrash width={20} height={20} />
+                      </Button>
                     </span>
-                    <span className="list__meta">
+                  }
+                  footer={
+                    <>
                       {formatDate(settlement.date)}
                       {settlement.note ? ` · ${settlement.note}` : ""}
-                    </span>
-                  </span>
-                  <span className="amount">{formatEur(settlement.amountCents)}</span>
-                  <JIconButton
-                    label={`Borrar el pago de ${from?.name ?? "?"}`}
-                    onClick={() => {
-                      removeSettlement(settlement.id);
-                      toast("Pago borrado");
-                    }}
-                  >
-                    🗑
-                  </JIconButton>
-                </div>
+                    </>
+                  }
+                  media={<MediaEmoji>✅</MediaEmoji>}
+                />
               );
             })}
-          </div>
+          </List>
         </>
       )}
 
-      <div className="fab-row" style={{ marginTop: 20 }}>
-        <JButton
-          block
-          size="large"
+      <Block>
+        <Button
+          large
+          rounded
           onClick={() => {
             setEditing(undefined);
-            setExpenseDialog(true);
+            setExpenseSheet(true);
           }}
         >
           Añadir gasto
-        </JButton>
-      </div>
+        </Button>
+      </Block>
 
-      <p className="small muted" style={{ marginTop: 14, textAlign: "center" }}>
-        <Link to="/grupos">← Todos los grupos</Link>
-      </p>
-
-      <JDialog
-        open={expenseDialog}
-        onClose={() => {
-          setExpenseDialog(false);
-          setEditing(undefined);
-        }}
-        label={editing ? "Editar gasto" : "Nuevo gasto"}
+      {/* Se remonta con `key` al cambiar de gasto para que el formulario
+          arranque limpio en vez de arrastrar el estado del anterior. */}
+      <PopupPage
+        opened={expenseSheet}
+        title={editing ? "Editar gasto" : "Nuevo gasto"}
+        onClose={closeExpenseSheet}
       >
-        {/* Se remonta con `key` al cambiar de gasto para que el formulario
-            arranque limpio en vez de arrastrar el estado del anterior. */}
-        <ExpenseFormWrapper
-          key={editing?.id ?? "new"}
-          open={expenseDialog}
-          members={members}
-          categories={categories}
-          initial={editing}
-          onSubmit={saveExpense}
-          onCancel={() => {
-            setExpenseDialog(false);
-            setEditing(undefined);
-          }}
-          onDelete={
-            editing
-              ? () => {
-                  removeExpense(editing.id);
-                  setExpenseDialog(false);
-                  setEditing(undefined);
-                  toast("Gasto borrado");
-                }
-              : undefined
-          }
-        />
-      </JDialog>
+        {/* No montar el formulario mientras está cerrado evita que su
+            previsualización llame a Rust sin necesidad. */}
+        {expenseSheet && (
+          <>
+            <ExpenseForm
+              key={editing?.id ?? "new"}
+              members={members}
+              categories={categories}
+              initial={editing}
+              onSubmit={saveExpense}
+              onCancel={closeExpenseSheet}
+            />
+            {editing && (
+              <Block>
+                <Button
+                  colors={DANGER_COLORS}
+                  rounded
+                  large
+                  onClick={() => {
+                    removeExpense(editing.id);
+                    closeExpenseSheet();
+                    toast("Gasto borrado");
+                  }}
+                >
+                  Borrar gasto
+                </Button>
+              </Block>
+            )}
+          </>
+        )}
+      </PopupPage>
 
-      <SettleDialog
-        open={settleDialog}
-        onClose={() => setSettleDialog(false)}
+      <SettleSheet
+        open={settleSheet}
+        onClose={() => setSettleSheet(false)}
         members={members}
         suggested={report?.transfers ?? []}
         onSubmit={({ fromPersonId, toPersonId, amountCents, date, note }) => {
-          addSettlement({ groupId, fromPersonId, toPersonId, amountCents, date, note });
-          setSettleDialog(false);
+          addSettlement({
+            groupId,
+            fromPersonId,
+            toPersonId,
+            amountCents,
+            date,
+            note,
+          });
+          setSettleSheet(false);
           toast("Pago registrado", "success");
         }}
       />
-    </>
-  );
-}
-
-/** Añade el botón de borrar al formulario cuando se está editando. */
-function ExpenseFormWrapper({
-  open,
-  members,
-  categories,
-  initial,
-  onSubmit,
-  onCancel,
-  onDelete,
-}: {
-  open: boolean;
-  members: Parameters<typeof ExpenseForm>[0]["members"];
-  categories: Parameters<typeof ExpenseForm>[0]["categories"];
-  initial?: GroupExpense;
-  onSubmit: (draft: ExpenseDraft) => void;
-  onCancel: () => void;
-  onDelete?: () => void;
-}) {
-  // El diálogo mantiene sus hijos montados; no montar el formulario mientras
-  // está cerrado evita que su previsualización llame a Rust sin necesidad.
-  if (!open) return null;
-  return (
-    <>
-      <ExpenseForm
-        members={members}
-        categories={categories}
-        initial={initial}
-        onSubmit={onSubmit}
-        onCancel={onCancel}
-      />
-      {onDelete && (
-        <div style={{ marginTop: 10 }}>
-          <JButton variant="rose" block onClick={onDelete}>
-            Borrar gasto
-          </JButton>
-        </div>
-      )}
-    </>
+    </AppPage>
   );
 }
 
 /** Registrar un pago entre dos personas del grupo. */
-function SettleDialog({
+function SettleSheet({
   open,
   onClose,
   members,
@@ -415,8 +379,6 @@ function SettleDialog({
   const [date, setDate] = useState(today());
   const [note, setNote] = useState("");
 
-  if (!open) return null;
-
   const options = members.map((member) => ({
     value: member.id,
     label: `${member.emoji} ${member.name}`,
@@ -431,75 +393,97 @@ function SettleDialog({
       toast("Elige dos personas distintas", "warning");
       return;
     }
-    onSubmit({ fromPersonId, toPersonId, amountCents, date, note: note.trim() });
+    onSubmit({
+      fromPersonId,
+      toPersonId,
+      amountCents,
+      date,
+      note: note.trim(),
+    });
   };
 
   return (
-    <JDialog open={open} onClose={onClose} label="Registrar un pago">
-      <div className="dialog-body form">
-        <h2 className="dialog-title">Registrar un pago</h2>
+    <PopupPage opened={open} title="Registrar un pago" onClose={onClose}>
+      {open && (
+        <>
+          {suggested.length > 0 && (
+            <>
+              <SectionTitle>Pagos sugeridos</SectionTitle>
+              <List strong inset dividers>
+                {suggested.map((transfer) => {
+                  const from = members.find((m) => m.id === transfer.fromPersonId);
+                  const to = members.find((m) => m.id === transfer.toPersonId);
+                  return (
+                    <ListItem
+                      link
+                      key={`${transfer.fromPersonId}-${transfer.toPersonId}`}
+                      title={`${from?.name ?? "?"} → ${to?.name ?? "?"}`}
+                      after={<Amount>{formatEurAbs(transfer.amountCents)}</Amount>}
+                      onClick={() => {
+                        setFrom(transfer.fromPersonId);
+                        setTo(transfer.toPersonId);
+                        setAmount(transfer.amountCents);
+                      }}
+                    />
+                  );
+                })}
+              </List>
+            </>
+          )}
 
-        {suggested.length > 0 && (
-          <Field label="Pagos sugeridos">
-            <div className="stack--tight stack">
-              {suggested.map((transfer) => {
-                const from = members.find((m) => m.id === transfer.fromPersonId);
-                const to = members.find((m) => m.id === transfer.toPersonId);
-                return (
-                  <button
-                    type="button"
-                    key={`${transfer.fromPersonId}-${transfer.toPersonId}`}
-                    className="list__item"
-                    style={{
-                      border: "1px solid var(--jelly-color-border-default)",
-                      borderRadius: 14,
-                    }}
-                    onClick={() => {
-                      setFrom(transfer.fromPersonId);
-                      setTo(transfer.toPersonId);
-                      setAmount(transfer.amountCents);
-                    }}
-                  >
-                    <span className="list__body">
-                      <span className="list__title">
-                        {from?.name ?? "?"} → {to?.name ?? "?"}
-                      </span>
-                    </span>
-                    <span className="amount">{formatEurAbs(transfer.amountCents)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Field>
-        )}
+          <List strong inset>
+            <ListInput
+              label="Paga"
+              type="select"
+              dropdown
+              value={fromPersonId}
+              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+                setFrom(event.currentTarget.value)
+              }
+            >
+              {options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </ListInput>
+            <ListInput
+              label="Recibe"
+              type="select"
+              dropdown
+              value={toPersonId}
+              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+                setTo(event.currentTarget.value)
+              }
+            >
+              {options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </ListInput>
+            <AmountField label="Importe" cents={amountCents} onChange={setAmount} />
+            <DateField label="Fecha" value={date} onChange={setDate} />
+            <ListInput
+              label="Nota (opcional)"
+              value={note}
+              placeholder="Bizum, efectivo..."
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setNote(event.currentTarget.value)
+              }
+            />
+          </List>
 
-        <div className="form__row">
-          <Field label="Paga">
-            <JSelect value={fromPersonId} onValueChange={setFrom} options={options} />
-          </Field>
-          <Field label="Recibe">
-            <JSelect value={toPersonId} onValueChange={setTo} options={options} />
-          </Field>
-        </div>
-
-        <div className="form__row">
-          <Field label="Importe">
-            <AmountField cents={amountCents} onChange={setAmount} />
-          </Field>
-          <DateField label="Fecha" value={date} onChange={setDate} />
-        </div>
-
-        <Field label="Nota (opcional)">
-          <JInput value={note} onValueChange={setNote} placeholder="Bizum, efectivo..." />
-        </Field>
-
-        <div className="form__actions">
-          <JButton variant="platinum" onClick={onClose}>
-            Cancelar
-          </JButton>
-          <JButton onClick={submit}>Registrar</JButton>
-        </div>
-      </div>
-    </JDialog>
+          <Block className="flex gap-2.5">
+            <Button tonal rounded large onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button rounded large onClick={submit}>
+              Registrar
+            </Button>
+          </Block>
+        </>
+      )}
+    </PopupPage>
   );
 }

@@ -126,6 +126,11 @@ export type ImportProfile = Tracked & {
 
 export type Settings = {
   themeMode: "light" | "dark" | "auto";
+  /**
+   * Tema de Konsta. "auto" lo deduce de la plataforma (Android → material,
+   * el resto → ios); los otros dos lo fuerzan desde Ajustes.
+   */
+  uiTheme: "auto" | "ios" | "material";
   accent: string;
   /** Persona que representa a quien usa la app. */
   myPersonId: string | null;

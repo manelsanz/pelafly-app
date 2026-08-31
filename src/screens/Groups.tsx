@@ -1,9 +1,29 @@
 /** Lista de grupos y creación de grupos y personas. */
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Block,
+  BlockTitle,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogButton,
+  Link,
+  List,
+  ListButton,
+  ListInput,
+  ListItem,
+} from "konsta/react";
 
-import { JButton, JCard, JCheckbox, JDialog, JInput, toast } from "../ui/jelly";
-import { EmptyState, Field, PageHeader, SectionTitle } from "../components/common";
+import { toast } from "../ui/toast";
+import {
+  Amount,
+  AppPage,
+  EmptyState,
+  MediaEmoji,
+  PopupPage,
+  SectionTitle,
+  toneOf,
+} from "../components/common";
 import { formatEurSigned } from "../lib/money";
 import { useGroups, usePeople, useStore } from "../store/useStore";
 import { useAllGroupBalances } from "./groupBalances";
@@ -18,7 +38,7 @@ export function Groups() {
   const myPersonId = useStore((state) => state.settings.myPersonId);
   const balances = useAllGroupBalances();
 
-  const [groupDialog, setGroupDialog] = useState(false);
+  const [groupPopup, setGroupPopup] = useState(false);
   const [personDialog, setPersonDialog] = useState(false);
 
   const [name, setName] = useState("");
@@ -42,7 +62,7 @@ export function Groups() {
     }
     addGroup({ name: trimmed, emoji, memberIds: members });
     resetGroupForm();
-    setGroupDialog(false);
+    setGroupPopup(false);
     toast(`Grupo "${trimmed}" creado`, "success");
   };
 
@@ -58,156 +78,203 @@ export function Groups() {
   };
 
   return (
-    <>
-      <PageHeader
-        title="Grupos"
-        subtitle="Reparte gastos con quien quieras"
-        action={<JButton onClick={() => setGroupDialog(true)}>Nuevo</JButton>}
-      />
-
+    <AppPage title="Grupos" right={<Link onClick={() => setGroupPopup(true)}>Nuevo</Link>}>
       {groups.length === 0 ? (
-        <JCard>
+        <Block strong inset>
           <EmptyState
             emoji="👥"
             title="Todavía no tienes grupos"
             hint="Un grupo es un piso, un viaje o una cena: metes los gastos y Pelafly calcula quién debe qué a quién."
           />
-        </JCard>
+        </Block>
       ) : (
-        <div className="list">
+        <List strong inset dividers>
           {groups.map((group) => {
             const balance = balances[group.id] ?? 0;
             return (
-              <Link key={group.id} to={`/grupos/${group.id}`} className="list__item">
-                <span className="list__emoji" aria-hidden="true">
-                  {group.emoji}
-                </span>
-                <span className="list__body">
-                  <span className="list__title">{group.name}</span>
-                  <span className="list__meta">
-                    {group.memberIds.length} persona{group.memberIds.length === 1 ? "" : "s"}
-                    {group.note ? ` · ${group.note}` : ""}
-                  </span>
-                </span>
-                <span
-                  className={`amount ${balance > 0 ? "amount--positive" : balance < 0 ? "amount--negative" : "muted"}`}
-                >
-                  {balance === 0 ? "En paz" : formatEurSigned(balance)}
-                </span>
-              </Link>
+              <ListItem
+                key={group.id}
+                link
+                // Con HashRouter un href normal navega igual que un <Link>, y
+                // encima la fila es un enlace de verdad: foco, teclado y
+                // "abrir en pestaña nueva" funcionan solos.
+                href={`#/grupos/${group.id}`}
+                title={group.name}
+                footer={`${group.memberIds.length} persona${group.memberIds.length === 1 ? "" : "s"}${group.note ? ` · ${group.note}` : ""}`}
+                after={
+                  <Amount tone={toneOf(balance)}>
+                    {balance === 0 ? "En paz" : formatEurSigned(balance)}
+                  </Amount>
+                }
+                media={<MediaEmoji>{group.emoji}</MediaEmoji>}
+              />
             );
           })}
-        </div>
+        </List>
       )}
 
       <SectionTitle>Personas</SectionTitle>
-      <div className="list">
+      <List strong inset dividers>
         {people.map((person) => (
-          <div className="list__item list__item--static" key={person.id}>
-            <span className="list__emoji" aria-hidden="true">
-              {person.emoji}
-            </span>
-            <span className="list__body">
-              <span className="list__title">{person.name}</span>
-              {person.isMe && <span className="list__meta">Tú</span>}
-            </span>
-          </div>
+          <ListItem
+            key={person.id}
+            title={person.name}
+            after={person.isMe ? "Tú" : undefined}
+            media={<MediaEmoji>{person.emoji}</MediaEmoji>}
+          />
         ))}
-      </div>
-      <div style={{ marginTop: 12 }}>
-        <JButton variant="platinum" block onClick={() => setPersonDialog(true)}>
-          Añadir persona
-        </JButton>
-      </div>
+        <ListButton onClick={() => setPersonDialog(true)}>Añadir persona</ListButton>
+      </List>
 
-      <JDialog open={groupDialog} onClose={() => setGroupDialog(false)} label="Nuevo grupo">
-        <div className="dialog-body form">
-          <h2 className="dialog-title">Nuevo grupo</h2>
+      <NewGroupPopup
+        opened={groupPopup}
+        onClose={() => setGroupPopup(false)}
+        name={name}
+        onNameChange={setName}
+        emoji={emoji}
+        onEmojiChange={setEmoji}
+        others={others}
+        members={members}
+        onMembersChange={setMembers}
+        onCreate={createGroup}
+        onAddPerson={() => setPersonDialog(true)}
+      />
 
-          <Field label="Nombre">
-            <JInput value={name} onValueChange={setName} placeholder="Piso, viaje a Roma..." />
-          </Field>
+      <Dialog
+        opened={personDialog}
+        onBackdropClick={() => setPersonDialog(false)}
+        title="Añadir persona"
+        content={
+          <>
+            <p className="text-xs opacity-60">
+              No necesita tener la app: por ahora los datos son solo tuyos y viven en este móvil.
+            </p>
+            <List nested>
+              <ListInput
+                type="text"
+                placeholder="Ana, Bruno..."
+                value={personName}
+                autoFocus
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  setPersonName(event.currentTarget.value)
+                }
+              />
+            </List>
+          </>
+        }
+        buttons={
+          <>
+            <DialogButton onClick={() => setPersonDialog(false)}>Cancelar</DialogButton>
+            <DialogButton strong onClick={createPerson}>
+              Añadir
+            </DialogButton>
+          </>
+        }
+      />
+    </AppPage>
+  );
+}
 
-          <Field label="Icono">
-            <div className="row row--wrap" style={{ gap: 6 }}>
-              {EMOJIS.map((candidate) => (
-                <button
-                  key={candidate}
-                  type="button"
-                  onClick={() => setEmoji(candidate)}
-                  aria-pressed={candidate === emoji}
-                  style={{
-                    width: 44,
-                    height: 44,
-                    fontSize: 20,
-                    cursor: "pointer",
-                    borderRadius: 14,
-                    background:
-                      candidate === emoji
-                        ? "var(--jelly-color-background-accent)"
-                        : "var(--jelly-color-background-muted)",
-                    border: "1px solid var(--jelly-color-border-default)",
-                  }}
-                >
-                  {candidate}
-                </button>
-              ))}
-            </div>
-          </Field>
+/** Alta de grupo: nombre, icono y quién entra. */
+function NewGroupPopup({
+  opened,
+  onClose,
+  name,
+  onNameChange,
+  emoji,
+  onEmojiChange,
+  others,
+  members,
+  onMembersChange,
+  onCreate,
+  onAddPerson,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  name: string;
+  onNameChange: (value: string) => void;
+  emoji: string;
+  onEmojiChange: (value: string) => void;
+  others: { id: string; name: string; emoji: string }[];
+  members: string[];
+  onMembersChange: (update: (current: string[]) => string[]) => void;
+  onCreate: () => void;
+  onAddPerson: () => void;
+}) {
+  return (
+    <PopupPage opened={opened} title="Nuevo grupo" onClose={onClose}>
+      <List strong inset>
+        <ListInput
+          label="Nombre"
+          value={name}
+          placeholder="Piso, viaje a Roma..."
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+            onNameChange(event.currentTarget.value)
+          }
+        />
+      </List>
 
-          <Field label="Quién está en el grupo">
-            {others.length === 0 ? (
-              <p className="small muted">
-                Solo estás tú. Añade personas y podrás repartir gastos con ellas.
-              </p>
-            ) : (
-              <div className="stack--tight stack">
-                {others.map((person) => (
-                  <JCheckbox
-                    key={person.id}
-                    checked={members.includes(person.id)}
-                    onCheckedChange={(checked) =>
-                      setMembers((current) =>
-                        checked
-                          ? [...current, person.id]
-                          : current.filter((id) => id !== person.id),
-                      )
-                    }
-                  >
-                    {person.emoji} {person.name}
-                  </JCheckbox>
-                ))}
-              </div>
-            )}
-            <p className="small muted">Tú entras siempre en tus propios grupos.</p>
-          </Field>
+      <BlockTitle>Icono</BlockTitle>
+      <Block strong inset className="flex flex-wrap gap-1.5">
+        {EMOJIS.map((candidate) => (
+          <button
+            key={candidate}
+            type="button"
+            onClick={() => onEmojiChange(candidate)}
+            aria-pressed={candidate === emoji}
+            aria-label={`Icono ${candidate}`}
+            className="emoji-pick"
+          >
+            {candidate}
+          </button>
+        ))}
+      </Block>
 
-          <div className="form__actions">
-            <JButton variant="platinum" onClick={() => setGroupDialog(false)}>
-              Cancelar
-            </JButton>
-            <JButton onClick={createGroup}>Crear</JButton>
-          </div>
-        </div>
-      </JDialog>
-
-      <JDialog open={personDialog} onClose={() => setPersonDialog(false)} label="Añadir persona">
-        <div className="dialog-body form">
-          <h2 className="dialog-title">Añadir persona</h2>
-          <Field label="Nombre">
-            <JInput value={personName} onValueChange={setPersonName} placeholder="Ana, Bruno..." />
-          </Field>
-          <p className="small muted">
-            No necesita tener la app: por ahora los datos son solo tuyos y viven en este móvil.
+      <BlockTitle>Quién está en el grupo</BlockTitle>
+      {others.length === 0 ? (
+        <Block strong inset>
+          <p className="text-sm opacity-60">
+            Solo estás tú. Añade personas y podrás repartir gastos con ellas.
           </p>
-          <div className="form__actions">
-            <JButton variant="platinum" onClick={() => setPersonDialog(false)}>
-              Cancelar
-            </JButton>
-            <JButton onClick={createPerson}>Añadir</JButton>
-          </div>
-        </div>
-      </JDialog>
-    </>
+          <ListButton className="mt-2" onClick={onAddPerson}>
+            Añadir persona
+          </ListButton>
+        </Block>
+      ) : (
+        <List strong inset dividers>
+          {others.map((person) => (
+            // `component="div"` en el Checkbox porque el propio ListItem ya
+            // es un <label>: anidar otro dentro no es HTML válido y rompe
+            // el clic en la fila.
+            <ListItem
+              key={person.id}
+              label
+              title={`${person.emoji} ${person.name}`}
+              media={
+                <Checkbox
+                  component="div"
+                  checked={members.includes(person.id)}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                    const { checked } = event.currentTarget;
+                    onMembersChange((current) =>
+                      checked ? [...current, person.id] : current.filter((id) => id !== person.id),
+                    );
+                  }}
+                />
+              }
+            />
+          ))}
+          <ListButton onClick={onAddPerson}>Añadir persona</ListButton>
+        </List>
+      )}
+
+      <Block className="text-xs opacity-60">Tú entras siempre en tus propios grupos.</Block>
+
+      <Block>
+        <Button large rounded onClick={onCreate}>
+          Crear grupo
+        </Button>
+      </Block>
+    </PopupPage>
   );
 }
