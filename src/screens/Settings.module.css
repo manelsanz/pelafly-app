@@ -1,0 +1,23 @@
+/* Configuración. */
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Cada color de acento. El fondo sale del token del propio color, así que es lo
+   único que va inline. */
+.swatch {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  cursor: pointer;
+  border: 1px solid var(--jelly-color-border-default);
+}
+
+/* El elegido se marca con un borde grueso en vez de con una palomita: no tapa
+   el color, que es justo lo que se está mirando. */
+.swatch[aria-pressed="true"] {
+  border: 3px solid var(--jelly-color-foreground-default);
+}

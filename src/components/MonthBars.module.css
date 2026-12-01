@@ -1,0 +1,90 @@
+/* Gráfica de barras de ingresos y gastos por mes. Solo la pinta `MonthBars`. */
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 132px;
+  padding: 8px 0 0;
+}
+
+.col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.barStack {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+
+/* La altura de cada barra es un porcentaje que sale de los datos, así que va
+   inline: es lo único de este fichero que no se puede saber de antemano. */
+.bar {
+  width: 44%;
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  transition: height 200ms ease;
+}
+
+.in {
+  background: var(--jelly-color-background-mint, #4fd1a5);
+}
+
+.out {
+  background: var(--jelly-color-background-rose, #f08098);
+}
+
+.label {
+  font-size: 10px;
+  color: var(--jelly-color-foreground-muted);
+  white-space: nowrap;
+}
+
+.col[aria-current="true"] .label {
+  color: var(--jelly-color-foreground-default);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------- leyenda */
+
+.legend {
+  display: flex;
+  gap: 14px;
+  margin-block-start: 6px;
+  font-size: 11px;
+  color: var(--jelly-color-foreground-muted);
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 5px;
+}
+
+/* Los dos colores de la leyenda son los mismos de las barras. Se repiten como
+   clase en vez de reutilizar `.in`/`.out` porque allí el color es relleno de
+   barra y aquí es un punto: si algún día uno cambia, no arrastra al otro. */
+.dotIn {
+  background: var(--jelly-color-background-mint, #4fd1a5);
+}
+
+.dotOut {
+  background: var(--jelly-color-background-rose, #f08098);
+}

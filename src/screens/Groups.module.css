@@ -1,0 +1,21 @@
+/* Grupos y personas. */
+
+.emojiGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.emojiButton {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  cursor: pointer;
+  border-radius: 14px;
+  border: 1px solid var(--jelly-color-border-default);
+  background: var(--jelly-color-background-muted);
+}
+
+.emojiButton[aria-pressed="true"] {
+  background: var(--jelly-color-background-accent);
+}

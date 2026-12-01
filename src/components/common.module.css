@@ -1,0 +1,95 @@
+/*
+ * Piezas de UI compartidas cuyo marcado sale entero de `common.tsx`.
+ *
+ * Lo que se usa desde varias pantallas por su nombre de clase (`.tile`,
+ * `.field`, `.list`...) se queda en `styles.css`: es vocabulario común, no
+ * estilo de este fichero.
+ */
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--jelly-font-display, inherit);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--jelly-color-foreground-muted);
+}
+
+/* Los márgenes propios ganan al ritmo de `.flow`, que no tiene especificidad:
+   una sección abre más aire por arriba del que llevan dos bloques seguidos. */
+.sectionTitle {
+  margin: 24px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--jelly-color-foreground-muted);
+}
+
+/* ------------------------------------------------------------ sin nada */
+
+.empty {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--jelly-color-foreground-muted);
+}
+
+.emoji {
+  font-size: 34px;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.hint {
+  margin-block-start: 6px;
+}
+
+/* ---------------------------------------------------------- mes a mes */
+
+.monthPicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Ancho fijo para que los botones de mes anterior y siguiente no se muevan de
+   sitio al pasar de "septiembre" a "mayo". */
+.monthLabel {
+  min-width: 118px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ------------------------------------------------------------- fecha */
+
+/* Campo de fecha nativo: Jelly no trae uno y el del sistema es mejor en móvil. */
+.dateInput {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: var(--jelly-input-radius, 16px);
+  border: 1px solid var(--jelly-color-border-default);
+  background: var(--jelly-color-background-white, #fff);
+  color: var(--jelly-color-foreground-default);
+  font: inherit;
+  font-size: 16px;
+}
+
+.dateInput:focus-visible {
+  outline: 2px solid var(--jelly-color-border-focus, #3b82f6);
+  outline-offset: 1px;
+}

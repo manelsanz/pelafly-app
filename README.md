@@ -6,9 +6,8 @@ Dos cosas en una:
 
 - **Grupos.** Un piso, un viaje, una cena. Metes los gastos y la app calcula
   quién debe qué a quién, y el menor número de pagos para quedar en paz.
-- **Movimientos.** Tus gastos e ingresos, con resumen mensual y anual,
-  presupuestos por categoría e importación de extractos del banco para no
-  teclearlos a mano.
+- **Cuentas.** Tus gastos e ingresos, con resumen mensual y anual, presupuestos
+  por categoría e importación de extractos del banco para no teclearlos a mano.
 
 Multiplataforma con Tauri 2: escritorio (macOS, Windows, Linux), Android e iOS
 desde el mismo código.
@@ -142,12 +141,55 @@ src/
   lib/hooks.ts        Hooks que llaman a Rust y descartan respuestas obsoletas
   lib/money.ts        Formato e interpretación de importes
   store/              Modelo de dominio y estado (Zustand)
-  screens/            Resumen, Grupos, Movimientos, Importar, Ajustes
+  screens/            Resumen, Cuentas, Grupos, Configuración
   components/         Piezas compartidas (gráfica, campos, tarjetas)
 public/vendor/
   jelly.js            Jelly UI vendorizado
 src-tauri/src/        El backend descrito arriba
 ```
+
+### Navegación
+
+Cuatro secciones, y nada más en la barra inferior:
+
+| Pestaña | Ruta | Qué hay |
+|---|---|---|
+| **Resumen** | `/` | Entra, sale, deudas por grupo, presupuestos y en qué se va el mes |
+| **Cuentas** | `/cuentas` | Tus cuentas con su saldo y, debajo, los movimientos del mes |
+| **Grupos** | `/grupos` | Los grupos y las personas con las que repartes gastos |
+| **Configuración** | `/configuracion` | Apariencia, categorías, presupuestos y datos |
+
+Importar un extracto no es un sitio donde se viva, es algo que se hace de vez en
+cuando, así que cuelga de Cuentas en `/cuentas/importar`. Al ser una ruta hija,
+la pestaña de Cuentas sigue encendida mientras se importa.
+
+Cuentas y movimientos comparten pantalla porque son la misma pregunta de cerca y
+de lejos: cuánto tengo y en qué se ha ido. Tocar una cuenta filtra la lista de
+abajo en vez de llevar a otra pantalla.
+
+Los saldos de cuenta se suman en TypeScript y no con el informe de Rust a
+propósito: aquel descarta los movimientos marcados como excluidos, que es lo
+correcto para un informe de gasto, pero un traspaso entre cuentas propias sí
+mueve dinero de verdad y tiene que contar para el saldo.
+
+### Bordes difuminados
+
+El contenido no se corta contra un borde duro arriba y abajo: pasa por debajo de
+dos franjas translúcidas con `backdrop-filter` y se va desvaneciendo, también
+bajo la barra de estado del sistema y bajo el menú. El degradado va en la `mask`
+de cada franja, que es lo que difumina el propio desenfoque para que no se note
+dónde empieza y acaba.
+
+Para eso la barra inferior **flota** sobre el contenido en vez de ser un hijo más
+de la columna. El hueco se lo reserva `.app__main` con un `padding-bottom` de
+exactamente `--nav-height`: pasarse ahí es lo que dejaba la app siempre un poco
+arrastrable aunque no hubiera nada que ver, y por eso la pestaña tiene alto fijo,
+para que esa cuenta salga exacta.
+
+Las franjas seguras del sistema van en `--safe-top` y `--safe-bottom` en vez de
+`env()` suelto: se usan en varios sitios, y con nombre se pueden falsear desde
+las herramientas del navegador para ver el efecto en un escritorio, donde `env()`
+vale cero.
 
 ### Sobre Jelly UI
 
@@ -166,8 +208,16 @@ a todo el ancho eso empuja el documento de lado y la app se puede arrastrar. Por
 eso el contenedor con scroll lleva `overflow-x: hidden`.
 
 Y por eso mismo la app tiene **un único elemento con scroll** (`.app__main`):
-la página en sí lleva `overflow: hidden` y la barra de navegación es un hijo más
-de la columna, no algo fijo.
+la página en sí lleva `overflow: hidden`.
+
+Otro detalle: `<jelly-theme>` solo alcanza a sus descendientes, así que `html` y
+`body` se quedaban con los tokens claros aunque la app estuviera en oscuro, y el
+fondo blanco de la página asomaba en el rebote del scroll y por detrás de las
+franjas translúcidas. Se arregla poniendo `data-jelly-mode` en `<html>`, que es
+contra lo que van las reglas `:root[data-jelly-mode="..."]` de la hoja de tokens
+que Jelly deja inyectada. Es lo que hace por dentro su `setThemeMode`, pero
+llamarlo obligaría a importar `/vendor/jelly.js`, que vive fuera del grafo de
+módulos de Vite y en desarrollo falla.
 
 Los diálogos no llevan scroll propio, porque `jelly-dialog` ya trae el suyo
 dentro del shadow DOM (`::part(dialog)`, `overflow: auto` en los dos ejes).

@@ -35,6 +35,7 @@ type Variant = "white" | "rose" | "amber" | "azure" | "mint" | "platinum" | "gra
 
 type AttributeValue = string | number | boolean | undefined | null;
 
+
 /**
  * Aplica atributos al elemento.
  *
@@ -565,6 +566,32 @@ export function JDialog({
   // El dialogo tambien se cierra con Escape o al pulsar fuera, asi que hay que
   // escuchar `close` para que el estado de React no se quede desincronizado.
   useJellyEvent(ref, "close", () => onClose());
+
+  /*
+   * Cerrar a la fuerza si React desmonta el dialogo estando abierto.
+   *
+   * Al abrirse, Jelly se lleva el elemento a `<body>` y deja un comentario
+   * donde estaba, para devolverlo al cerrar. React no se entera: su fibra
+   * sigue creyendo que el nodo cuelga del contenedor original, asi que al
+   * desmontarlo llama a `removeChild` sobre un padre que ya no lo tiene y
+   * revienta con "The node to be removed is not a child of this node". El
+   * dialogo se queda huerfano, abierto y a pantalla completa, y la app deja
+   * de responder.
+   *
+   * Se quita el atributo en vez de poner `open = false` porque el setter
+   * anima la salida y solo devuelve el nodo a su sitio al terminar: para
+   * entonces React ya lo habria intentado quitar. Sin atributo, Jelly hace su
+   * limpieza en el acto y el nodo vuelve a su padre antes de que React lo
+   * borre.
+   *
+   * Pasa al navegar con un dialogo abierto, y pasara con el gesto de volver
+   * atras del sistema.
+   */
+  useLayoutEffect(() => {
+    const element = ref.current;
+    return () => element?.removeAttribute("open");
+  }, []);
+
   return <jelly-dialog ref={ref}>{children}</jelly-dialog>;
 }
 
@@ -580,7 +607,19 @@ export function JToaster() {
   return <jelly-toaster ref={ref} />;
 }
 
-/** Provee los tokens de Jelly al subarbol. Envuelve la app entera. */
+/**
+ * Provee los tokens de Jelly al subarbol. Envuelve la app entera.
+ *
+ * `<jelly-theme>` solo alcanza a sus descendientes, asi que `html` y `body` se
+ * quedaban con los tokens claros aunque la app estuviera en oscuro: el fondo
+ * de la pagina seguia siendo blanco y asomaba en el rebote del scroll y por
+ * detras de las franjas translucidas de arriba y abajo.
+ *
+ * `setThemeMode` es la via oficial de Jelly para eso: pone `data-jelly-mode`
+ * en `<html>` y asegura la hoja de tokens global, con lo que `:root` pasa a
+ * tener los mismos valores que el subarbol. Con "auto" quita el atributo y
+ * manda `prefers-color-scheme`, que es justo lo que se quiere.
+ */
 export function JTheme({
   mode,
   accent,
@@ -592,5 +631,24 @@ export function JTheme({
 }) {
   const ref = useRef<HTMLElement>(null);
   useJellyAttributes(ref, { mode, accent });
+
+  useEffect(() => {
+    // Jelly ya deja inyectada en <head> su hoja de tokens global, que trae
+    // reglas para `:root[data-jelly-mode="light"|"dark"]` y un
+    // `prefers-color-scheme` para cuando no hay atributo. Poniendo o quitando
+    // ese atributo, `:root` acaba con los mismos valores que el subarbol.
+    //
+    // Es lo que hace por dentro su `setThemeMode`, pero llamarlo obligaria a
+    // importar `/vendor/jelly.js`, que vive en `public/` y fuera del grafo de
+    // modulos: en desarrollo Vite le añade `?import` y la peticion falla. El
+    // atributo es la parte estable del contrato y no necesita el modulo.
+    const root = document.documentElement;
+    if (mode === "light" || mode === "dark") {
+      root.setAttribute("data-jelly-mode", mode);
+    } else {
+      root.removeAttribute("data-jelly-mode");
+    }
+  }, [mode]);
+
   return <jelly-theme ref={ref}>{children}</jelly-theme>;
 }

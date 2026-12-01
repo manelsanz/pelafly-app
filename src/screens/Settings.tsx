@@ -1,4 +1,4 @@
-/** Ajustes: apariencia, cuentas, categorías, presupuestos y datos. */
+/** Configuración: apariencia, categorías, presupuestos y datos. */
 import { useState } from "react";
 
 import {
@@ -12,17 +12,17 @@ import {
   JSelect,
   toast,
 } from "../ui/jelly";
+import styles from "./Settings.module.css";
 import { AmountField } from "../components/AmountField";
 import { EmptyState, Field, PageHeader, SectionTitle } from "../components/common";
 import { formatEur, type Cents } from "../lib/money";
 import {
-  useAccounts,
   useCategories,
   usePeople,
   useTransactions,
   useStore,
 } from "../store/useStore";
-import type { Account, Category } from "../store/types";
+import type { Category } from "../store/types";
 
 const ACCENTS: { value: string; label: string }[] = [
   { value: "mint", label: "Menta" },
@@ -32,37 +32,24 @@ const ACCENTS: { value: string; label: string }[] = [
   { value: "graphite", label: "Grafito" },
 ];
 
-const ACCOUNT_KINDS: { value: Account["kind"]; label: string; emoji: string }[] = [
-  { value: "bank", label: "Cuenta bancaria", emoji: "🏦" },
-  { value: "card", label: "Tarjeta", emoji: "💳" },
-  { value: "cash", label: "Efectivo", emoji: "💵" },
-  { value: "savings", label: "Ahorro", emoji: "🐷" },
-];
-
 export function Settings() {
   const settings = useStore((state) => state.settings);
   const updateSettings = useStore((state) => state.updateSettings);
-  const accounts = useAccounts();
   const categories = useCategories();
   const people = usePeople();
   const transactions = useTransactions();
   const budgets = useStore((state) => state.budgets);
 
-  const addAccount = useStore((state) => state.addAccount);
-  const removeAccount = useStore((state) => state.removeAccount);
   const addCategory = useStore((state) => state.addCategory);
   const removeCategory = useStore((state) => state.removeCategory);
   const setBudget = useStore((state) => state.setBudget);
   const loadDemoData = useStore((state) => state.loadDemoData);
   const resetAll = useStore((state) => state.resetAll);
 
-  const [accountDialog, setAccountDialog] = useState(false);
   const [categoryDialog, setCategoryDialog] = useState(false);
   const [budgetDialog, setBudgetDialog] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const [accountName, setAccountName] = useState("");
-  const [accountKind, setAccountKind] = useState<Account["kind"]>("bank");
   const [categoryName, setCategoryName] = useState("");
   const [categoryEmoji, setCategoryEmoji] = useState("🏷️");
   const [categoryKind, setCategoryKind] = useState<Category["kind"]>("expense");
@@ -73,7 +60,7 @@ export function Settings() {
 
   return (
     <>
-      <PageHeader title="Ajustes" />
+      <PageHeader title="Configuración" />
 
       <SectionTitle>Apariencia</SectionTitle>
       <div className="form">
@@ -93,7 +80,7 @@ export function Settings() {
         </Field>
 
         <Field label="Color de acento">
-          <div className="row row--wrap" style={{ gap: 8 }}>
+          <div className={styles.swatches}>
             {ACCENTS.map((accent) => (
               <button
                 key={accent.value}
@@ -101,56 +88,14 @@ export function Settings() {
                 aria-label={accent.label}
                 aria-pressed={settings.accent === accent.value}
                 onClick={() => updateSettings({ accent: accent.value })}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 14,
-                  cursor: "pointer",
-                  background: `var(--jelly-color-background-${accent.value})`,
-                  border:
-                    settings.accent === accent.value
-                      ? "3px solid var(--jelly-color-foreground-default)"
-                      : "1px solid var(--jelly-color-border-default)",
-                }}
+                className={styles.swatch}
+                // El color del propio acento: lo único que no se puede saber
+                // desde la hoja de estilos.
+                style={{ background: `var(--jelly-color-background-${accent.value})` }}
               />
             ))}
           </div>
         </Field>
-      </div>
-
-      <SectionTitle>Cuentas</SectionTitle>
-      <div className="list">
-        {accounts.map((account) => (
-          <div className="list__item list__item--static" key={account.id}>
-            <span className="list__emoji" aria-hidden="true">
-              {account.emoji}
-            </span>
-            <span className="list__body">
-              <span className="list__title">{account.name}</span>
-              <span className="list__meta">
-                {ACCOUNT_KINDS.find((kind) => kind.value === account.kind)?.label ?? account.kind}
-                {" · "}
-                {transactions.filter((t) => t.accountId === account.id).length} movimientos
-              </span>
-            </span>
-            {accounts.length > 1 && (
-              <JIconButton
-                label={`Borrar ${account.name}`}
-                onClick={() => {
-                  removeAccount(account.id);
-                  toast(`Cuenta "${account.name}" borrada`);
-                }}
-              >
-                🗑
-              </JIconButton>
-            )}
-          </div>
-        ))}
-      </div>
-      <div style={{ marginTop: 12 }}>
-        <JButton variant="platinum" block onClick={() => setAccountDialog(true)}>
-          Añadir cuenta
-        </JButton>
       </div>
 
       <SectionTitle>Presupuestos mensuales</SectionTitle>
@@ -187,11 +132,9 @@ export function Settings() {
           })}
         </div>
       )}
-      <div style={{ marginTop: 12 }}>
-        <JButton variant="platinum" block onClick={() => setBudgetDialog(true)}>
-          Poner un presupuesto
-        </JButton>
-      </div>
+      <JButton variant="platinum" block onClick={() => setBudgetDialog(true)}>
+        Poner un presupuesto
+      </JButton>
 
       <SectionTitle>Categorías</SectionTitle>
       <div className="list">
@@ -218,18 +161,16 @@ export function Settings() {
           </div>
         ))}
       </div>
-      <div style={{ marginTop: 12 }}>
-        <JButton variant="platinum" block onClick={() => setCategoryDialog(true)}>
-          Añadir categoría
-        </JButton>
-      </div>
+      <JButton variant="platinum" block onClick={() => setCategoryDialog(true)}>
+        Añadir categoría
+      </JButton>
 
       <SectionTitle>Datos</SectionTitle>
       <JAlert tone="info" size="small">
         Los datos viven solo en este dispositivo. Todavía no hay sincronización ni copia en la
         nube: si borras la app, se van con ella.
       </JAlert>
-      <div className="stack--tight stack" style={{ marginTop: 12 }}>
+      <div className="stack--tight stack">
         <p className="small muted">
           {people.length} personas · {transactions.length} movimientos · {categories.length}{" "}
           categorías
@@ -246,47 +187,6 @@ export function Settings() {
       </div>
 
       {/* --------------------------------------------------------- diálogos */}
-
-      <JDialog open={accountDialog} onClose={() => setAccountDialog(false)} label="Añadir cuenta">
-        <div className="dialog-body form">
-          <h2 className="dialog-title">Añadir cuenta</h2>
-          <Field label="Nombre">
-            <JInput
-              value={accountName}
-              onValueChange={setAccountName}
-              placeholder="Cuenta nómina, tarjeta..."
-            />
-          </Field>
-          <Field label="Tipo">
-            <JSelect
-              value={accountKind}
-              onValueChange={(value) => setAccountKind(value as Account["kind"])}
-              options={ACCOUNT_KINDS.map((kind) => ({
-                value: kind.value,
-                label: `${kind.emoji} ${kind.label}`,
-              }))}
-            />
-          </Field>
-          <div className="form__actions">
-            <JButton variant="platinum" onClick={() => setAccountDialog(false)}>
-              Cancelar
-            </JButton>
-            <JButton
-              onClick={() => {
-                const name = accountName.trim();
-                if (!name) return;
-                const emoji = ACCOUNT_KINDS.find((k) => k.value === accountKind)?.emoji ?? "🏦";
-                addAccount({ name, kind: accountKind, emoji });
-                setAccountName("");
-                setAccountDialog(false);
-                toast("Cuenta añadida", "success");
-              }}
-            >
-              Añadir
-            </JButton>
-          </div>
-        </div>
-      </JDialog>
 
       <JDialog
         open={categoryDialog}

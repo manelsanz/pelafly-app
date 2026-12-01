@@ -1,4 +1,5 @@
 /** Reparto del gasto por categoría, con barra de proporción. */
+import styles from "./CategoryBreakdown.module.css";
 import { formatBasisPoints, formatEur } from "../lib/money";
 import { formatMonth } from "../lib/dates";
 import type { CategorySummary } from "../lib/api";
@@ -26,16 +27,18 @@ export function CategoryBreakdown({
         const emoji = category?.emoji ?? "❓";
         const variant = category?.variant ?? "platinum";
         return (
-          <div className="cat-row" key={row.categoryId ?? "__none__"}>
-            <div className="row" style={{ gap: 8, minWidth: 0 }}>
+          <div className={styles.catRow} key={row.categoryId ?? "__none__"}>
+            <div className={styles.head}>
               <span aria-hidden="true">{emoji}</span>
               <span className="truncate">{name}</span>
               <span className="small muted">{formatBasisPoints(row.shareBp)}</span>
             </div>
             <div className="amount">{formatEur(row.expenseCents)}</div>
-            <div className="cat-row__track">
+            <div className={styles.track}>
+              {/* Ancho y color salen del dato: cuánto se ha gastado y con qué
+                  color va pintada la categoría. */}
               <div
-                className="cat-row__fill"
+                className={styles.fill}
                 style={{
                   width: `${Math.max(row.shareBp / 100, 1)}%`,
                   background: `var(--jelly-color-background-${variant})`,
@@ -78,7 +81,7 @@ export function BudgetList({
 
   return (
     <div className="tile">
-      <div className="small muted" style={{ marginBottom: 8 }}>
+      <div className={`small muted ${styles.month}`}>
         {formatMonth(month)}
       </div>
       {rows.map((row) => {
@@ -92,18 +95,18 @@ export function BudgetList({
             ? "var(--jelly-color-background-amber)"
             : "var(--jelly-color-background-mint)";
         return (
-          <div className="cat-row" key={row.categoryId}>
-            <div className="row" style={{ gap: 8, minWidth: 0 }}>
+          <div className={styles.catRow} key={row.categoryId}>
+            <div className={styles.head}>
               <span aria-hidden="true">{category?.emoji ?? "🏷️"}</span>
               <span className="truncate">{category?.name ?? "Categoría borrada"}</span>
             </div>
             <div className="amount small">
               {formatEur(row.spentCents)} / {formatEur(row.limitCents)}
             </div>
-            <div className="cat-row__track">
-              <div className="cat-row__fill" style={{ width: `${width}%`, background: color }} />
+            <div className={styles.track}>
+              <div className={styles.fill} style={{ width: `${width}%`, background: color }} />
             </div>
-            <div className="small muted" style={{ gridColumn: "1 / -1" }}>
+            <div className={`small muted ${styles.note}`}>
               {row.overBudget
                 ? `Te has pasado ${formatEur(-row.remainingCents)}`
                 : `Te quedan ${formatEur(row.remainingCents)}`}

@@ -2,16 +2,8 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import {
-  JAlert,
-  JButton,
-  JCard,
-  JDialog,
-  JIconButton,
-  JInput,
-  JSelect,
-  toast,
-} from "../ui/jelly";
+import { JAlert, JButton, JCard, JDialog, JIconButton, JInput, JSelect, toast } from "../ui/jelly";
+import styles from "./GroupDetail.module.css";
 import { AmountField } from "../components/AmountField";
 import { ExpenseForm, type ExpenseDraft } from "../components/ExpenseForm";
 import { DateField, EmptyState, Field, PageHeader, SectionTitle } from "../components/common";
@@ -62,11 +54,9 @@ export function GroupDetail() {
         <JCard>
           <EmptyState emoji="🤷" title="Este grupo ya no existe" />
         </JCard>
-        <div style={{ marginTop: 12 }}>
-          <JButton block onClick={() => navigate("/grupos")}>
-            Volver a grupos
-          </JButton>
-        </div>
+        <JButton block onClick={() => navigate("/grupos")}>
+          Volver a grupos
+        </JButton>
       </>
     );
   }
@@ -129,11 +119,9 @@ export function GroupDetail() {
       </JCard>
 
       {report?.warnings.map((warning) => (
-        <div key={warning.expenseId + warning.message} style={{ marginTop: 12 }}>
-          <JAlert tone="warning" size="small">
-            {warning.message}
-          </JAlert>
-        </div>
+        <JAlert key={warning.expenseId + warning.message} tone="warning" size="small">
+          {warning.message}
+        </JAlert>
       ))}
 
       {report && report.transfers.length > 0 && (
@@ -165,11 +153,9 @@ export function GroupDetail() {
               );
             })}
           </div>
-          <div style={{ marginTop: 12 }}>
-            <JButton variant="platinum" block onClick={() => setSettleDialog(true)}>
-              Registrar un pago
-            </JButton>
-          </div>
+          <JButton variant="platinum" block onClick={() => setSettleDialog(true)}>
+            Registrar un pago
+          </JButton>
         </>
       )}
 
@@ -189,7 +175,8 @@ export function GroupDetail() {
                 </span>
                 <span className="list__meta">
                   Puso {formatEur(balance.paidCents)} · le toca {formatEur(balance.owedCents)}
-                  {balance.settledCents !== 0 && ` · pagos ${formatEurSigned(balance.settledCents)}`}
+                  {balance.settledCents !== 0 &&
+                    ` · pagos ${formatEurSigned(balance.settledCents)}`}
                 </span>
               </span>
               <span
@@ -229,8 +216,8 @@ export function GroupDetail() {
                 <span className="list__body">
                   <span className="list__title truncate">{expense.description}</span>
                   <span className="list__meta">
-                    {formatDate(expense.date)} · pagó {payer?.name ?? "?"} ·{" "}
-                    {expense.shares.length} participante
+                    {formatDate(expense.date)} · pagó {payer?.name ?? "?"} · {expense.shares.length}{" "}
+                    participante
                     {expense.shares.length === 1 ? "" : "s"}
                   </span>
                 </span>
@@ -279,7 +266,7 @@ export function GroupDetail() {
         </>
       )}
 
-      <div className="fab-row" style={{ marginTop: 20 }}>
+      <div className="fab-row">
         <JButton
           block
           size="large"
@@ -292,7 +279,7 @@ export function GroupDetail() {
         </JButton>
       </div>
 
-      <p className="small muted" style={{ marginTop: 14, textAlign: "center" }}>
+      <p className="small muted page-footnote">
         <Link to="/grupos">← Todos los grupos</Link>
       </p>
 
@@ -376,7 +363,7 @@ function ExpenseFormWrapper({
         onCancel={onCancel}
       />
       {onDelete && (
-        <div style={{ marginTop: 10 }}>
+        <div className={styles.deleteRow}>
           <JButton variant="rose" block onClick={onDelete}>
             Borrar gasto
           </JButton>
@@ -386,7 +373,14 @@ function ExpenseFormWrapper({
   );
 }
 
-/** Registrar un pago entre dos personas del grupo. */
+/**
+ * Registrar un pago entre dos personas del grupo.
+ *
+ * El `<JDialog>` se queda montado siempre y lo que aparece y desaparece es su
+ * contenido. Desmontar el dialogo entero al cerrarlo se lleva por delante el
+ * nodo que Jelly tiene movido a `<body>`, y ademas el formulario se reinicia
+ * solo al volver a abrirse, que es lo que se quiere.
+ */
 function SettleDialog({
   open,
   onClose,
@@ -406,6 +400,37 @@ function SettleDialog({
     note: string;
   }) => void;
 }) {
+  return (
+    <JDialog open={open} onClose={onClose} label="Registrar un pago">
+      {open && (
+        <SettleForm
+          members={members}
+          suggested={suggested}
+          onCancel={onClose}
+          onSubmit={onSubmit}
+        />
+      )}
+    </JDialog>
+  );
+}
+
+function SettleForm({
+  members,
+  suggested,
+  onCancel,
+  onSubmit,
+}: {
+  members: { id: string; name: string; emoji: string }[];
+  suggested: { fromPersonId: string; toPersonId: string; amountCents: Cents }[];
+  onCancel: () => void;
+  onSubmit: (input: {
+    fromPersonId: string;
+    toPersonId: string;
+    amountCents: Cents;
+    date: string;
+    note: string;
+  }) => void;
+}) {
   // El primer pago sugerido es el que se va a registrar casi siempre, así que
   // el formulario arranca ya rellenado con él.
   const first = suggested[0];
@@ -414,8 +439,6 @@ function SettleDialog({
   const [amountCents, setAmount] = useState<Cents | null>(first?.amountCents ?? null);
   const [date, setDate] = useState(today());
   const [note, setNote] = useState("");
-
-  if (!open) return null;
 
   const options = members.map((member) => ({
     value: member.id,
@@ -435,71 +458,65 @@ function SettleDialog({
   };
 
   return (
-    <JDialog open={open} onClose={onClose} label="Registrar un pago">
-      <div className="dialog-body form">
-        <h2 className="dialog-title">Registrar un pago</h2>
+    <div className="dialog-body form">
+      <h2 className="dialog-title">Registrar un pago</h2>
 
-        {suggested.length > 0 && (
-          <Field label="Pagos sugeridos">
-            <div className="stack--tight stack">
-              {suggested.map((transfer) => {
-                const from = members.find((m) => m.id === transfer.fromPersonId);
-                const to = members.find((m) => m.id === transfer.toPersonId);
-                return (
-                  <button
-                    type="button"
-                    key={`${transfer.fromPersonId}-${transfer.toPersonId}`}
-                    className="list__item"
-                    style={{
-                      border: "1px solid var(--jelly-color-border-default)",
-                      borderRadius: 14,
-                    }}
-                    onClick={() => {
-                      setFrom(transfer.fromPersonId);
-                      setTo(transfer.toPersonId);
-                      setAmount(transfer.amountCents);
-                    }}
-                  >
-                    <span className="list__body">
-                      <span className="list__title">
-                        {from?.name ?? "?"} → {to?.name ?? "?"}
-                      </span>
+      {suggested.length > 0 && (
+        <Field label="Pagos sugeridos">
+          <div className="stack--tight stack">
+            {suggested.map((transfer) => {
+              const from = members.find((m) => m.id === transfer.fromPersonId);
+              const to = members.find((m) => m.id === transfer.toPersonId);
+              return (
+                <button
+                  type="button"
+                  key={`${transfer.fromPersonId}-${transfer.toPersonId}`}
+                  className={`list__item ${styles.suggestion}`}
+                  onClick={() => {
+                    setFrom(transfer.fromPersonId);
+                    setTo(transfer.toPersonId);
+                    setAmount(transfer.amountCents);
+                  }}
+                >
+                  <span className="list__body">
+                    <span className="list__title">
+                      {from?.name ?? "?"} → {to?.name ?? "?"}
                     </span>
-                    <span className="amount">{formatEurAbs(transfer.amountCents)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Field>
-        )}
-
-        <div className="form__row">
-          <Field label="Paga">
-            <JSelect value={fromPersonId} onValueChange={setFrom} options={options} />
-          </Field>
-          <Field label="Recibe">
-            <JSelect value={toPersonId} onValueChange={setTo} options={options} />
-          </Field>
-        </div>
-
-        <div className="form__row">
-          <Field label="Importe">
-            <AmountField cents={amountCents} onChange={setAmount} />
-          </Field>
-          <DateField label="Fecha" value={date} onChange={setDate} />
-        </div>
-
-        <Field label="Nota (opcional)">
-          <JInput value={note} onValueChange={setNote} placeholder="Bizum, efectivo..." />
+                  </span>
+                  <span className="amount">{formatEurAbs(transfer.amountCents)}</span>
+                </button>
+              );
+            })}
+          </div>
         </Field>
+      )}
 
-        <div className="form__actions">
-          <JButton variant="platinum" onClick={onClose}>
-            Cancelar
-          </JButton>
-          <JButton onClick={submit}>Registrar</JButton>
-        </div>
+      <div className="form__row">
+        <Field label="Paga">
+          <JSelect value={fromPersonId} onValueChange={setFrom} options={options} />
+        </Field>
+        <Field label="Recibe">
+          <JSelect value={toPersonId} onValueChange={setTo} options={options} />
+        </Field>
       </div>
-    </JDialog>
+
+      <div className="form__row">
+        <Field label="Importe">
+          <AmountField cents={amountCents} onChange={setAmount} />
+        </Field>
+        <DateField label="Fecha" value={date} onChange={setDate} />
+      </div>
+
+      <Field label="Nota (opcional)">
+        <JInput value={note} onValueChange={setNote} placeholder="Bizum, efectivo..." />
+      </Field>
+
+      <div className="form__actions">
+        <JButton variant="platinum" onClick={onCancel}>
+          Cancelar
+        </JButton>
+        <JButton onClick={submit}>Registrar</JButton>
+      </div>
+    </div>
   );
 }

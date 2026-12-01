@@ -4,6 +4,7 @@
  * Es SVG-less a propósito: son dos divs con altura en porcentaje. Para doce
  * barras no hace falta una librería de gráficas de 200 KB en una app móvil.
  */
+import styles from "./MonthBars.module.css";
 import { formatMonthShort } from "../lib/dates";
 import { formatEurShort } from "../lib/money";
 import type { MonthSummary } from "../lib/api";
@@ -28,44 +29,39 @@ export function MonthBars({
 
   return (
     <div>
-      <div className="bars">
+      <div className={styles.bars}>
         {months.map((month) => (
           <button
             key={month.month}
             type="button"
-            className="bars__col"
+            className={styles.col}
             aria-current={month.month === selected}
             onClick={() => onSelect?.(month.month)}
             title={`${formatMonthShort(month.month)}: ${formatEurShort(month.incomeCents)} dentro, ${formatEurShort(month.expenseCents)} fuera`}
           >
-            <span className="bars__stack">
+            <span className={styles.barStack}>
+              {/* La altura sale del dato, así que es lo único que va inline. */}
               <span
-                className="bars__bar bars__bar--in"
+                className={`${styles.bar} ${styles.in}`}
                 style={{ height: `${(month.incomeCents / peak) * 100}%` }}
               />
               <span
-                className="bars__bar bars__bar--out"
+                className={`${styles.bar} ${styles.out}`}
                 style={{ height: `${(month.expenseCents / peak) * 100}%` }}
               />
             </span>
-            <span className="bars__label">{formatMonthShort(month.month)}</span>
+            <span className={styles.label}>{formatMonthShort(month.month)}</span>
           </button>
         ))}
       </div>
 
-      <div className="legend" style={{ marginTop: 6 }}>
+      <div className={styles.legend}>
         <span>
-          <span
-            className="legend__dot"
-            style={{ background: "var(--jelly-color-background-mint)" }}
-          />
+          <span className={`${styles.dot} ${styles.dotIn}`} />
           Entra
         </span>
         <span>
-          <span
-            className="legend__dot"
-            style={{ background: "var(--jelly-color-background-rose)" }}
-          />
+          <span className={`${styles.dot} ${styles.dotOut}`} />
           Sale
         </span>
       </div>

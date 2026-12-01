@@ -1,0 +1,46 @@
+/* Pantalla de cuentas y movimientos. */
+
+/*
+ * Fila de cuenta: el botón ocupa toda la fila menos el icono de borrar, para
+ * que tocar en cualquier sitio filtre y no haya que apuntar al nombre.
+ */
+.accountRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/*
+ * La cuenta por la que se está filtrando.
+ *
+ * Los nombres a los que apunta (`list__title`, `list__emoji`) son globales, así
+ * que van envueltos en `:global()`: sin eso CSS Modules los renombraría aquí y
+ * dejarían de casar con el marcado.
+ */
+.accountRow[aria-pressed="true"] :global(.list__title) {
+  color: var(--jelly-color-background-accent);
+}
+
+.accountRow[aria-pressed="true"] :global(.list__emoji) {
+  box-shadow: inset 0 0 0 2px var(--jelly-color-background-accent);
+}
+
+/* Los dos botones de abajo (añadir cuenta e importar) se reparten el ancho. */
+.accountActions {
+  display: flex;
+  gap: 10px;
+}
+
+.accountActions > * {
+  flex: 1;
+  min-width: 0;
+}

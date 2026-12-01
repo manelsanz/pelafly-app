@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { JButton, JCheckbox, JInput, JSegmented, JSelect, toast } from "../ui/jelly";
+import styles from "./ExpenseForm.module.css";
 import { AmountField } from "./AmountField";
 import { DateField, Field } from "./common";
 import { computeGroup, type ExpenseInput, type SplitMode } from "../lib/api";
@@ -214,7 +215,7 @@ export function ExpenseForm({
           {members.map((member) => {
             const included = participants.includes(member.id);
             return (
-              <div className="row" key={member.id} style={{ gap: 10 }}>
+              <div className="row" key={member.id}>
                 <span className="grow">
                   <JCheckbox
                     checked={included}
@@ -231,7 +232,7 @@ export function ExpenseForm({
                 </span>
 
                 {included && mode !== "equal" && (
-                  <span style={{ width: 108, flex: "none" }}>
+                  <span className={styles.shareInput}>
                     <JInput
                       size="small"
                       label={`${valueLabel} de ${member.name}`}
@@ -246,7 +247,7 @@ export function ExpenseForm({
                 )}
 
                 {included && (
-                  <span className="amount small muted" style={{ width: 78, textAlign: "end" }}>
+                  <span className={`amount small muted ${styles.sharePreview}`}>
                     {preview[member.id] === undefined ? "—" : formatEur(preview[member.id])}
                   </span>
                 )}
@@ -287,7 +288,7 @@ function ExactSumHint({
   const diff = Math.abs(amountCents) - sum;
   if (diff === 0) return null;
   return (
-    <p className="small" style={{ color: "var(--jelly-color-background-amber)" }}>
+    <p className={`small ${styles.sumWarning}`}>
       Los importes suman {formatEur(sum)} y el gasto es de {formatEur(Math.abs(amountCents))}:{" "}
       {diff > 0 ? `faltan ${formatEur(diff)}` : `sobran ${formatEur(-diff)}`}. La diferencia se
       repartirá entre los participantes.

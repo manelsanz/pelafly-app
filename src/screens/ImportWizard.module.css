@@ -1,0 +1,64 @@
+/* Asistente de importación de extractos. */
+
+/* La tabla de vista previa es ancha de por sí: scrollea aparte, sin arrastrar
+   la página de lado. */
+.previewWrap {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid var(--jelly-color-border-default);
+  background: var(--jelly-color-background-surface);
+}
+
+.preview {
+  border-collapse: collapse;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.preview th,
+.preview td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--jelly-color-border-default);
+  text-align: start;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview thead th {
+  background: var(--jelly-color-background-muted);
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+}
+
+.preview tr[data-header="true"] td {
+  font-weight: 700;
+  background: var(--jelly-color-background-muted);
+}
+
+/* El <input type="file"> de verdad no se enseña: lo dispara un `jelly-button`. */
+.fileInput {
+  display: none;
+}
+
+/*
+ * Formulario dentro de un `jelly-collapsible`.
+ *
+ * El desplegable pega su contenido a la cabecera; sin este aire el primer campo
+ * queda encajado contra ella nada más abrirlo.
+ */
+.collapsibleForm {
+  margin-block-start: 10px;
+}
+
+/* Las filas que no se han podido leer, justo debajo del aviso que las anuncia:
+   van pegadas a él a propósito, para que se lean como parte del mismo bloque. */
+.errorList {
+  margin-block-start: 10px;
+}
+
+/* "Y 37 más...", al pie de la lista de lo que se ha leído. */
+.moreNote {
+  margin-block-start: 8px;
+}

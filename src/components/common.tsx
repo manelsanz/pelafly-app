@@ -1,6 +1,7 @@
 /** Piezas de UI que se repiten en varias pantallas. */
 import type { ReactNode } from "react";
 
+import styles from "./common.module.css";
 import { JIconButton } from "../ui/jelly";
 import { formatMonth } from "../lib/dates";
 
@@ -14,10 +15,10 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="page-header">
+    <header className={styles.pageHeader}>
       <div className="grow">
-        <h1 className="page-header__title">{title}</h1>
-        {subtitle && <p className="page-header__subtitle">{subtitle}</p>}
+        <h1 className={styles.title}>{title}</h1>
+        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
       </div>
       {action}
     </header>
@@ -25,7 +26,7 @@ export function PageHeader({
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="section-title">{children}</h2>;
+  return <h2 className={styles.sectionTitle}>{children}</h2>;
 }
 
 export function EmptyState({
@@ -38,15 +39,13 @@ export function EmptyState({
   hint?: string;
 }) {
   return (
-    <div className="empty">
-      <span className="empty__emoji" aria-hidden="true">
+    <div className={styles.empty}>
+      <span className={styles.emoji} aria-hidden="true">
         {emoji}
       </span>
       <strong>{title}</strong>
       {hint && (
-        <p className="small" style={{ marginTop: 6 }}>
-          {hint}
-        </p>
+        <p className={`small ${styles.hint}`}>{hint}</p>
       )}
     </div>
   );
@@ -92,13 +91,11 @@ export function MonthPicker({
   };
 
   return (
-    <div className="row" style={{ gap: 6 }}>
+    <div className={styles.monthPicker}>
       <JIconButton label="Mes anterior" onClick={() => shift(-1)}>
         ‹
       </JIconButton>
-      <span style={{ minWidth: 118, textAlign: "center", fontWeight: 600, fontSize: 14 }}>
-        {formatMonth(month)}
-      </span>
+      <span className={styles.monthLabel}>{formatMonth(month)}</span>
       <JIconButton label="Mes siguiente" onClick={() => shift(1)}>
         ›
       </JIconButton>
@@ -125,7 +122,7 @@ export function DateField({
     <label className="field">
       <span className="field__label">{label}</span>
       <input
-        className="date-input"
+        className={styles.dateInput}
         type="date"
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}

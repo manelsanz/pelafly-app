@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { JButton, JCard, JCheckbox, JDialog, JInput, toast } from "../ui/jelly";
+import styles from "./Groups.module.css";
 import { EmptyState, Field, PageHeader, SectionTitle } from "../components/common";
 import { formatEurSigned } from "../lib/money";
 import { useGroups, usePeople, useStore } from "../store/useStore";
@@ -114,11 +115,9 @@ export function Groups() {
           </div>
         ))}
       </div>
-      <div style={{ marginTop: 12 }}>
-        <JButton variant="platinum" block onClick={() => setPersonDialog(true)}>
-          Añadir persona
-        </JButton>
-      </div>
+      <JButton variant="platinum" block onClick={() => setPersonDialog(true)}>
+        Añadir persona
+      </JButton>
 
       <JDialog open={groupDialog} onClose={() => setGroupDialog(false)} label="Nuevo grupo">
         <div className="dialog-body form">
@@ -129,25 +128,14 @@ export function Groups() {
           </Field>
 
           <Field label="Icono">
-            <div className="row row--wrap" style={{ gap: 6 }}>
+            <div className={styles.emojiGrid}>
               {EMOJIS.map((candidate) => (
                 <button
                   key={candidate}
                   type="button"
                   onClick={() => setEmoji(candidate)}
                   aria-pressed={candidate === emoji}
-                  style={{
-                    width: 44,
-                    height: 44,
-                    fontSize: 20,
-                    cursor: "pointer",
-                    borderRadius: 14,
-                    background:
-                      candidate === emoji
-                        ? "var(--jelly-color-background-accent)"
-                        : "var(--jelly-color-background-muted)",
-                    border: "1px solid var(--jelly-color-border-default)",
-                  }}
+                  className={styles.emojiButton}
                 >
                   {candidate}
                 </button>

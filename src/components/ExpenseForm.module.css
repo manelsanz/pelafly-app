@@ -1,0 +1,25 @@
+/* Formulario de gasto de grupo. Solo lo pinta `ExpenseForm`. */
+
+/*
+ * Columna del importe por persona.
+ *
+ * Ancho fijo y sin crecer: el `jelly-input` pequeño mide 280px de base y, si se
+ * le deja, se come la fila entera y echa fuera el nombre y la previsualización.
+ */
+.shareInput {
+  width: 108px;
+  flex: none;
+}
+
+/* Lo que le toca a cada uno, alineado a la derecha para que las cifras de la
+   columna queden unas debajo de otras. */
+.sharePreview {
+  width: 78px;
+  text-align: end;
+}
+
+/* Los importes exactos no suman el total: no es un error que impida guardar,
+   solo un aviso, así que va en ámbar y no en rojo. */
+.sumWarning {
+  color: var(--jelly-color-background-amber);
+}

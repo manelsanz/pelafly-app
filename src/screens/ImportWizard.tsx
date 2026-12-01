@@ -7,6 +7,7 @@
  * está viendo sus propios movimientos.
  */
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   JAlert,
@@ -18,6 +19,7 @@ import {
   JSwitch,
   toast,
 } from "../ui/jelly";
+import styles from "./ImportWizard.module.css";
 import { EmptyState, Field, PageHeader, SectionTitle } from "../components/common";
 import {
   importBankFile,
@@ -41,6 +43,7 @@ type Step = "pick" | "map" | "done";
 const NONE = "__none__";
 
 export function ImportWizard() {
+  const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const accounts = useAccounts();
@@ -151,6 +154,11 @@ export function ImportWizard() {
       <PageHeader
         title="Importar"
         subtitle="Trae los movimientos del banco sin teclearlos"
+        action={
+          <JButton variant="platinum" onClick={() => navigate("/cuentas")}>
+            ← Cuentas
+          </JButton>
+        }
       />
 
       {step === "pick" && (
@@ -163,16 +171,14 @@ export function ImportWizard() {
             />
           </JCard>
 
-          <div style={{ marginTop: 16 }}>
-            <JButton block size="large" onClick={() => fileInput.current?.click()}>
-              {busy ? "Leyendo..." : "Elegir fichero"}
-            </JButton>
-          </div>
+          <JButton block size="large" onClick={() => fileInput.current?.click()}>
+            {busy ? "Leyendo..." : "Elegir fichero"}
+          </JButton>
 
           <input
             ref={fileInput}
             type="file"
-            className="hidden-file-input"
+            className={styles.fileInput}
             accept=".csv,.txt,.tsv,text/csv,text/plain"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
@@ -246,7 +252,7 @@ export function ImportWizard() {
               />
 
               <JCollapsible header="El banco separa cargos y abonos en dos columnas">
-                <div className="form" style={{ marginTop: 10 }}>
+                <div className={`form ${styles.collapsibleForm}`}>
                   <ColumnSelect
                     label="Cargos (lo que sale)"
                     sniff={sniff}
@@ -270,7 +276,7 @@ export function ImportWizard() {
               />
 
               <JCollapsible header="Ajustes finos">
-                <div className="form" style={{ marginTop: 10 }}>
+                <div className={`form ${styles.collapsibleForm}`}>
                   <Field label="Decimales">
                     <JSelect
                       value={mapping.decimal}
@@ -309,7 +315,7 @@ export function ImportWizard() {
                   >
                     Invertir el signo
                   </JSwitch>
-                  <p className="small muted" style={{ marginTop: -6 }}>
+                  <p className="small muted form__hint">
                     Para bancos que exportan los gastos en positivo.
                   </p>
                 </div>
@@ -351,7 +357,7 @@ export function ImportWizard() {
                   placeholder="BBVA, Santander..."
                 />
               </Field>
-              <p className="small muted" style={{ marginTop: -8 }}>
+              <p className="small muted form__hint">
                 Se reaplicará solo cuando el nombre del fichero contenga ese texto.
               </p>
             </div>
@@ -398,7 +404,7 @@ export function ImportWizard() {
                 {result.errors.length} fila{result.errors.length === 1 ? "" : "s"} no se
                 {result.errors.length === 1 ? "" : " han"} podido leer. El resto se ha importado.
               </JAlert>
-              <div className="list" style={{ marginTop: 10 }}>
+              <div className={`list ${styles.errorList}`}>
                 {result.errors.slice(0, 12).map((error) => (
                   <div className="list__item list__item--static" key={error.row}>
                     <span className="list__emoji" aria-hidden="true">
@@ -436,7 +442,7 @@ export function ImportWizard() {
                 ))}
               </div>
               {result.transactions.length > 25 && (
-                <p className="small muted" style={{ marginTop: 8 }}>
+                <p className={`small muted ${styles.moreNote}`}>
                   Y {result.transactions.length - 25} más. Están todos en Movimientos.
                 </p>
               )}
@@ -515,8 +521,8 @@ function PreviewTable({ sniff, mapping }: { sniff: CsvSniff; mapping: ColumnMapp
   };
 
   return (
-    <div className="preview-wrap">
-      <table className="preview">
+    <div className={styles.previewWrap}>
+      <table className={styles.preview}>
         <thead>
           <tr>
             {Array.from({ length: columnCount }, (_, index) => {

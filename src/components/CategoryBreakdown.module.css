@@ -1,0 +1,49 @@
+/* Reparto por categoría y lista de presupuestos. Solo `CategoryBreakdown`. */
+
+.catRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--jelly-color-border-default);
+}
+
+.catRow:last-child {
+  border-bottom: 0;
+}
+
+/* Emoji, nombre y porcentaje. Más apretado que un `.row` normal: son tres
+   cosas cortas que se leen como una sola línea. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Sin esto el nombre largo no se deja recortar y desborda la rejilla. */
+  min-width: 0;
+}
+
+.track {
+  grid-column: 1 / -1;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--jelly-color-background-muted);
+  overflow: hidden;
+}
+
+/* El ancho y el color salen del dato (porcentaje gastado, y si se ha pasado del
+   presupuesto), así que esos dos van inline. */
+.fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 220ms ease;
+}
+
+/* "Te quedan X" ocupa la fila entera, debajo de la barra. */
+.note {
+  grid-column: 1 / -1;
+}
+
+/* El mes al que se refieren los presupuestos, encima de la lista. */
+.month {
+  margin-block-end: 8px;
+}

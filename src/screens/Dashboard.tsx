@@ -109,9 +109,7 @@ export function Dashboard() {
 
           {yearReport && yearReport.months.length > 1 && (
             <div className="tile">
-              <div className="tile__label" style={{ marginBottom: 2 }}>
-                Últimos 12 meses
-              </div>
+              <div className="tile__label">Últimos 12 meses</div>
               <MonthBars months={yearReport.months} selected={month} onSelect={setMonth} />
             </div>
           )}
@@ -198,7 +196,7 @@ export function Dashboard() {
           )}
 
           <JDivider content="Pelafly" />
-          <p className="small muted" style={{ textAlign: "center" }}>
+          <p className="small muted page-footnote">
             {Object.keys(peopleById).length} persona
             {Object.keys(peopleById).length === 1 ? "" : "s"} · {transactions.length} movimiento
             {transactions.length === 1 ? "" : "s"}

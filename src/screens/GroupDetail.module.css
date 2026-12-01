@@ -1,0 +1,24 @@
+/* Detalle de un grupo. */
+
+/*
+ * Pago sugerido dentro del diálogo de liquidar.
+ *
+ * Reutiliza `.list__item`, que no lleva borde porque normalmente vive dentro de
+ * una `.list` que ya lo pone. Aquí van sueltos, así que cada uno se dibuja su
+ * propia caja para que se lea como algo pulsable.
+ */
+.suggestion {
+  border: 1px solid var(--jelly-color-border-default);
+  border-radius: 14px;
+}
+
+/*
+ * Botón de borrar el gasto, dentro del diálogo de editar.
+ *
+ * No cuelga de `.dialog-body` sino del `jelly-dialog`, al lado de él, así que
+ * ni el hueco del formulario ni el ritmo de `.flow` le llegan: el margen se lo
+ * pone él.
+ */
+.deleteRow {
+  margin-block-start: 10px;
+}

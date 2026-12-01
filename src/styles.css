@@ -1,10 +1,17 @@
 /*
- * Estilos de la app.
+ * Vocabulario compartido de la app.
+ *
+ * Aquí vive solo lo que usan varias pantallas por su nombre de clase: el ritmo
+ * vertical, las pilas y filas, las listas, las tarjetas, los formularios y los
+ * diálogos. Lo que pinta un único componente está en su `.module.css` al lado
+ * del `.tsx`, y lo que hay que decirle a un elemento de Jelly que no tiene
+ * clase a la que agarrarse (el toaster, el shadow DOM del diálogo) está al
+ * final de este fichero, que es el único sitio desde el que se puede.
  *
  * Los colores salen todos de los tokens de Jelly (`--jelly-color-*`), que
  * `<jelly-theme>` recalcula al cambiar de claro a oscuro. No hay ni un color
- * escrito a mano fuera de este fichero para que el modo oscuro no se quede a
- * medias en alguna pantalla.
+ * escrito a mano fuera de aquí y de los módulos, para que el modo oscuro no se
+ * quede a medias en alguna pantalla.
  */
 
 * {
@@ -12,7 +19,7 @@
 }
 
 /*
- * La página en sí no scrollea nunca: el único scroller es `.app__main`.
+ * La página en sí no scrollea nunca: el único scroller es el `main` del shell.
  *
  * Con la página scrolleando además del contenido salían dos barras y la
  * sensación de web, no de app. `dvh` se usa una sola vez, arriba de la cadena,
@@ -32,9 +39,6 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-}
-
-body {
   font-family: var(--jelly-font-text, system-ui, -apple-system, sans-serif);
   background: var(--jelly-color-background-default, #f6f6f7);
   color: var(--jelly-color-foreground-default, #16161a);
@@ -48,118 +52,49 @@ body {
   height: 100%;
 }
 
-/* ------------------------------------------------------------------ layout */
+/* --------------------------------------------------------------- tokens */
 
-.app {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--jelly-color-background-default);
-}
-
-.app__main {
-  flex: 1;
-  /* Sin esto, un hijo flex no baja de su altura de contenido y no scrollea. */
-  min-height: 0;
-  overflow-y: auto;
+:root {
   /*
-   * Nada de scroll horizontal, nunca. Cada componente de Jelly lleva dentro un
-   * canvas que se sale ~30px del elemento para poder abultarse al pulsarlo; en
-   * uno a todo el ancho eso empuja el documento de lado y la app se puede
-   * arrastrar. Se recorta: el abultamiento es decorativo.
+   * Las franjas seguras del sistema, en variables. Se usan en cuatro sitios y
+   * `env()` no se puede leer ni sustituir desde ninguna parte, así que tenerlas
+   * con nombre permite ajustarlas en un solo punto y falsearlas al probar en un
+   * navegador de escritorio, donde valen cero y el efecto no se ve.
    */
-  overflow-x: hidden;
-  /* Que el rebote del scroll no arrastre lo que hay detrás. */
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: calc(env(safe-area-inset-top) + 16px) 16px 28px;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+
+  /*
+   * Alto de la barra inferior: los 8px de aire de arriba, la pestaña y los 8px
+   * de abajo, más la franja segura del móvil. Lo necesitan la propia barra y el
+   * hueco que le reserva el scroller (los dos en `App.module.css`) y el toaster,
+   * ahí abajo. Por eso el token es global aunque la barra ya no lo sea.
+   */
+  --nav-item-height: 46px;
+  --nav-height: calc(var(--nav-item-height) + 16px + var(--safe-bottom));
 }
 
-/* El scroller ocupa todo el ancho; el contenido se centra dentro. Así, en
-   escritorio, la barra de scroll queda en el borde de la ventana y no flotando
-   a mitad de pantalla. */
-.app__content {
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
+/* ------------------------------------------------------- ritmo vertical */
 
-.nav {
-  /* Estática, no fija: es un hijo más de la columna. Antes, al ser fija, había
-     que reservarle hueco con 96px de padding al final del contenido, y eso
-     dejaba la app siempre un poco scrolleable aunque no hubiera nada. */
-  flex: none;
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: space-around;
-  gap: 4px;
-  padding: 8px 8px calc(env(safe-area-inset-bottom) + 8px);
-  background: var(--jelly-color-background-surface);
-  border-top: 1px solid var(--jelly-color-border-default);
-}
-
-.nav__item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 2px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--jelly-color-foreground-muted);
-  font: inherit;
-  font-size: 11px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: color 120ms ease, background 120ms ease;
-}
-
-.nav__item[aria-current="page"] {
-  color: var(--jelly-color-foreground-default);
-  background: var(--jelly-color-background-muted);
-  font-weight: 600;
-}
-
-.nav__icon {
-  font-size: 20px;
-  line-height: 1;
-}
-
-/* ---------------------------------------------------------------- cabeceras */
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.page-header__title {
-  margin: 0;
-  font-family: var(--jelly-font-display, inherit);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.page-header__subtitle {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: var(--jelly-color-foreground-muted);
-}
-
-.section-title {
-  margin: 24px 0 10px;
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--jelly-color-foreground-muted);
+/*
+ * Un contenedor `.flow` separa entre sí a sus hijos directos.
+ *
+ * Es la respuesta a que cada bloque de cada pantalla se pusiera su propio
+ * `margin-top: 12px`: el hueco entre bloques es cosa del contenedor, no de cada
+ * bloque, y así se decide una vez en lugar de cuarenta y siete. `App.tsx` se lo
+ * pone al contenedor del contenido, de modo que toda pantalla lo hereda sin
+ * pedirlo y sin envolver nada.
+ *
+ * El selector va dentro de `:where()` para que su especificidad sea cero:
+ * cualquier regla con una sola clase (`.section-title`, `.fab-row`, un módulo)
+ * le gana sin `!important` y sin depender del orden de los ficheros. El `+`
+ * deja fuera al primer hijo, que no tiene de qué separarse.
+ *
+ * `--flow-gap` permite que un subárbol lleve otro ritmo sin repetir el
+ * selector; al ser una custom property, se hereda hacia dentro.
+ */
+:where(.flow) > * + * {
+  margin-block-start: var(--flow-gap, 12px);
 }
 
 /* -------------------------------------------------------------------- pilas */
@@ -182,14 +117,6 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.row--between {
-  justify-content: space-between;
-}
-
-.row--wrap {
-  flex-wrap: wrap;
 }
 
 .grow {
@@ -233,6 +160,8 @@ body {
   color: var(--jelly-color-foreground-muted);
 }
 
+/* --------------------------------------------------------------- tipografía */
+
 /* Los importes van tabulares para que las columnas de cifras no bailen. */
 .amount {
   font-variant-numeric: tabular-nums;
@@ -259,6 +188,18 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * La línea de cierre de una pantalla: el recuento de abajo del resumen, el
+ * "← todos los grupos".
+ *
+ * Solo centra. La separación se la da el contenedor (el ritmo de `.flow`, o el
+ * hueco de la pila en la que esté), que es quien sabe cuánto aire hay en esa
+ * pantalla; ponerle margen propio se sumaría al hueco y abriría un boquete.
+ */
+.page-footnote {
+  text-align: center;
 }
 
 /* ------------------------------------------------------------------- listas */
@@ -328,109 +269,6 @@ body {
   color: var(--jelly-color-foreground-muted);
 }
 
-/* ------------------------------------------------------------------ gráfica */
-
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 132px;
-  padding: 8px 0 0;
-}
-
-.bars__col {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-}
-
-.bars__stack {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-}
-
-.bars__bar {
-  width: 44%;
-  min-height: 2px;
-  border-radius: 6px 6px 2px 2px;
-  transition: height 200ms ease;
-}
-
-.bars__bar--in {
-  background: var(--jelly-color-background-mint, #4fd1a5);
-}
-
-.bars__bar--out {
-  background: var(--jelly-color-background-rose, #f08098);
-}
-
-.bars__label {
-  font-size: 10px;
-  color: var(--jelly-color-foreground-muted);
-  white-space: nowrap;
-}
-
-.bars__col[aria-current="true"] .bars__label {
-  color: var(--jelly-color-foreground-default);
-  font-weight: 700;
-}
-
-.legend {
-  display: flex;
-  gap: 14px;
-  font-size: 11px;
-  color: var(--jelly-color-foreground-muted);
-}
-
-.legend__dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-inline-end: 5px;
-}
-
-/* --------------------------------------------------------------- categorías */
-
-.cat-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--jelly-color-border-default);
-}
-
-.cat-row:last-child {
-  border-bottom: 0;
-}
-
-.cat-row__track {
-  grid-column: 1 / -1;
-  height: 7px;
-  border-radius: 99px;
-  background: var(--jelly-color-background-muted);
-  overflow: hidden;
-}
-
-.cat-row__fill {
-  height: 100%;
-  border-radius: 99px;
-  transition: width 220ms ease;
-}
-
 /* ------------------------------------------------------------- formularios */
 
 /*
@@ -472,6 +310,17 @@ body {
   gap: 10px;
 }
 
+/*
+ * Una aclaración pegada al control que tiene encima.
+ *
+ * Los 14px del formulario la dejarían flotando entre dos campos, sin que se vea
+ * a cuál de los dos se refiere; el margen negativo la vuelve a pegar al de
+ * arriba, que es el que explica.
+ */
+.form__hint {
+  margin-block-start: -6px;
+}
+
 .form__actions {
   display: flex;
   flex-wrap: wrap;
@@ -480,53 +329,12 @@ body {
   margin-top: 4px;
 }
 
-/*
- * Botones de acción dentro de los diálogos.
- *
- * Un `jelly-button` por defecto mide 62px de alto con 168px de ancho mínimo.
- * Dos en fila no caben en el ancho útil del diálogo en un móvil (~290px), la
- * fila se desborda por el borde inicial (la alineación es a la derecha) y el
- * `overflow-x: hidden` de `::part(dialog)` recorta el primer botón, que
- * desaparece sin que se le vea salir por ningún sitio.
- *
- * Aquí se compactan (menos alto y sin mínimo) y se permite que la fila parta
- * en dos líneas en pantallas muy estrechas en vez de desbordarse.
- */
-.dialog-body .form__actions jelly-button {
-  --jelly-button-height: 48px;
-  --jelly-button-min-width: 0px;
-  --jelly-button-padding-inline: 22px;
-}
-
-/* Campo de fecha nativo: Jelly no trae uno y el del sistema es mejor en móvil. */
-.date-input {
-  width: 100%;
-  height: 56px;
-  padding: 0 16px;
-  border-radius: var(--jelly-input-radius, 16px);
-  border: 1px solid var(--jelly-color-border-default);
-  background: var(--jelly-color-background-white, #fff);
-  color: var(--jelly-color-foreground-default);
-  font: inherit;
-  font-size: 16px;
-}
-
-.date-input:focus-visible {
-  outline: 2px solid var(--jelly-color-border-focus, #3b82f6);
-  outline-offset: 1px;
-}
-
-/*
- * Con un diálogo o un panel abierto, el fondo se queda quieto.
- *
- * Jelly pone `overflow: hidden` en el <body> al abrir, pero aquí el que
- * scrollea es `.app__main`, así que ese candado no le afecta. Funciona porque
- * `jelly-dialog` refleja el atributo `open` y se monta como hijo directo del
- * <body>.
- */
-body:has(jelly-dialog[open]) .app__main,
-body:has(jelly-drawer[open]) .app__main {
-  overflow-y: hidden;
+/* El botón principal cierra el contenido; pegarlo abajo con `sticky` dejaba la
+   lista pasando por detrás sin fondo y se veía roto. Abre más aire que un
+   bloque normal para que se lea como el final de la pantalla. */
+.fab-row {
+  margin-block-start: 20px;
+  padding-top: 12px;
 }
 
 /* --------------------------------------------------------------- diálogos */
@@ -542,7 +350,8 @@ body:has(jelly-drawer[open]) .app__main {
  *
  * Jelly expone el contenedor como `::part(dialog)`, así que se puede recortar
  * el eje horizontal sin tocar el vertical, que es el que tiene que seguir
- * scrolleando cuando el formulario es largo.
+ * scrolleando cuando el formulario es largo. Un `::part()` cruza el shadow DOM:
+ * es de las cosas que solo se pueden escribir desde una hoja global.
  */
 jelly-dialog::part(dialog) {
   overflow-x: hidden;
@@ -571,62 +380,34 @@ jelly-dialog::part(dialog) {
   font-weight: 700;
 }
 
-/* ------------------------------------------------------------------- varios */
-
-.empty {
-  padding: 36px 20px;
-  text-align: center;
-  color: var(--jelly-color-foreground-muted);
+/*
+ * Botones de acción dentro de los diálogos.
+ *
+ * Un `jelly-button` por defecto mide 62px de alto con 168px de ancho mínimo.
+ * Dos en fila no caben en el ancho útil del diálogo en un móvil (~290px), la
+ * fila se desborda por el borde inicial (la alineación es a la derecha) y el
+ * `overflow-x: hidden` de `::part(dialog)` recorta el primer botón, que
+ * desaparece sin que se le vea salir por ningún sitio.
+ *
+ * Aquí se compactan (menos alto y sin mínimo) y se permite que la fila parta
+ * en dos líneas en pantallas muy estrechas en vez de desbordarse.
+ */
+.dialog-body .form__actions jelly-button {
+  --jelly-button-height: 48px;
+  --jelly-button-min-width: 0px;
+  --jelly-button-padding-inline: 22px;
 }
 
-.empty__emoji {
-  font-size: 34px;
-  display: block;
-  margin-bottom: 10px;
-}
+/* ------------------------------------------------------- elementos de Jelly */
 
-/* El botón principal cierra el contenido; pegarlo abajo con `sticky` dejaba la
-   lista pasando por detrás sin fondo y se veía roto. */
-.fab-row {
-  padding-top: 12px;
-}
-
-/* Tabla de vista previa del extracto: ancha de por sí, scrollea aparte. */
-.preview-wrap {
-  overflow-x: auto;
-  border-radius: 14px;
-  border: 1px solid var(--jelly-color-border-default);
-  background: var(--jelly-color-background-surface);
-}
-
-.preview {
-  border-collapse: collapse;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.preview th,
-.preview td {
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--jelly-color-border-default);
-  text-align: start;
-  max-width: 190px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.preview thead th {
-  background: var(--jelly-color-background-muted);
-  font-weight: 700;
-  position: sticky;
-  top: 0;
-}
-
-.preview tr[data-header="true"] td {
-  font-weight: 700;
-  background: var(--jelly-color-background-muted);
-}
-
-.hidden-file-input {
-  display: none;
+/*
+ * El toaster se pega al borde inferior de la ventana, que es justo donde está
+ * la barra de pestañas: los avisos tapaban los nombres. Se sube por encima de
+ * ella dejando el mismo aire que tiene a los lados.
+ *
+ * Va por selector de etiqueta porque el elemento se coloca solo y no hay dónde
+ * ponerle una clase.
+ */
+jelly-toaster {
+  bottom: calc(var(--nav-height) + 12px);
 }

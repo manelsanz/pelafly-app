@@ -1,0 +1,222 @@
+/*
+ * Layout del shell: el scroller, la barra de pestañas, la franja difuminada de
+ * arriba y las dos capas del gesto de volver atrás.
+ *
+ * Está aquí y no en `styles.css` porque lo pinta un único componente, `App.tsx`.
+ * Lo que sí sigue siendo global son los tokens que usa (`--nav-height`,
+ * `--safe-top`): los necesita también el `jelly-toaster`, que Jelly monta por su
+ * cuenta y no tiene clase a la que agarrarse.
+ */
+
+.app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--jelly-color-background-default);
+}
+
+.main {
+  height: 100%;
+  overflow-y: auto;
+  /*
+   * Nada de scroll horizontal, nunca. Cada componente de Jelly lleva dentro un
+   * canvas que se sale ~30px del elemento para poder abultarse al pulsarlo; en
+   * uno a todo el ancho eso empuja el documento de lado y la app se puede
+   * arrastrar. Se recorta: el abultamiento es decorativo.
+   */
+  overflow-x: hidden;
+  /* Que el rebote del scroll no arrastre lo que hay detrás. */
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  /*
+   * El hueco de abajo es exactamente el alto de la barra: así el contenido
+   * pasa por debajo y se difumina, pero una pantalla corta sigue sin poder
+   * scrollear ni un píxel. Pasarse aquí es lo que dejaba la app siempre un
+   * poco arrastrable aunque no hubiera nada que ver.
+   */
+  padding: calc(var(--safe-top) + 16px) 16px calc(var(--nav-height) + 16px);
+  /*
+   * El scroll vertical sigue siendo del navegador; el horizontal lo queremos
+   * nosotros. Sin esto, el arrastre puede acabar siendo un scroll a medias.
+   */
+  touch-action: pan-y;
+}
+
+/*
+ * Con un diálogo o un panel abierto, el fondo se queda quieto.
+ *
+ * Jelly pone `overflow: hidden` en el <body> al abrir, pero aquí el que
+ * scrollea es este elemento, así que ese candado no le afecta. Funciona porque
+ * `jelly-dialog` refleja el atributo `open` y se monta como hijo directo del
+ * <body>.
+ *
+ * `body` y `jelly-dialog` son selectores de etiqueta: CSS Modules solo renombra
+ * clases, así que cruzan el módulo tal cual y siguen apuntando al documento.
+ */
+body:has(jelly-dialog[open]) .main,
+body:has(jelly-drawer[open]) .main {
+  overflow-y: hidden;
+}
+
+/* El scroller ocupa todo el ancho; el contenido se centra dentro. Así, en
+   escritorio, la barra de scroll queda en el borde de la ventana y no flotando
+   a mitad de pantalla. El ritmo vertical entre bloques lo pone la clase global
+   `.flow`, que `App.tsx` añade aquí mismo. */
+.content {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ------------------------------------------------- gesto de volver atrás */
+
+/*
+ * Dos capas mientras se arrastra desde el borde izquierdo: la pantalla actual
+ * se va, y debajo asoma la de destino. La de debajo no es una captura, es la
+ * pantalla de verdad pintada con otra `location`, así que lo que se está
+ * previsualizando es exactamente lo que quedará al soltar.
+ */
+.peek {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--jelly-color-background-default);
+}
+
+/*
+ * La de delante tapa a la de atrás y proyecta sombra sobre ella, que es lo que
+ * hace que se lea como una hoja encima de otra y no como dos cosas planas.
+ */
+.dragging .main {
+  position: relative;
+  z-index: 1;
+  background: var(--jelly-color-background-default);
+  box-shadow: -8px 0 24px -6px rgba(0, 0, 0, 0.28);
+  /* Durante el arrastre manda el dedo: cualquier transición iría a rebufo. */
+  will-change: transform;
+}
+
+/* Al soltar sí se anima, hasta el final o de vuelta al sitio. */
+.settling .main,
+.settling .peek {
+  transition:
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 240ms ease;
+}
+
+/* Quien prefiera menos movimiento se queda sin previsualización. */
+@media (prefers-reduced-motion: reduce) {
+  .settling .main,
+  .settling .peek {
+    transition-duration: 1ms;
+  }
+}
+
+/* ------------------------------------------------------------- difuminado */
+
+/*
+ * Franja translúcida de arriba.
+ *
+ * El contenido no se corta contra un borde duro: pasa por debajo y se va
+ * difuminando, también bajo la barra de estado del sistema. El degradado de
+ * `mask` es lo que desvanece el propio desenfoque, para que no se vea dónde
+ * empieza y acaba la franja.
+ *
+ * Abajo no hace falta ninguna: el desenfoque lo pone la propia barra, y así
+ * empieza exactamente en su borde superior y no unos píxeles antes.
+ *
+ * `pointer-events: none` es imprescindible: si no, la franja se comería el
+ * arrastre del scroll en la parte de arriba de la pantalla.
+ */
+.edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  /* La franja segura (muesca, reloj, batería) más un poco de aire por debajo. */
+  height: calc(var(--safe-top) + 22px);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--jelly-color-background-default) 82%, transparent),
+    transparent
+  );
+  mask-image: linear-gradient(to bottom, #000 58%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent);
+}
+
+/* -------------------------------------------------------- barra inferior */
+
+/*
+ * La barra flota sobre el contenido, translúcida, para que lo que scrollea se
+ * vea difuminado por debajo. El hueco se lo reserva `.main` con un padding
+ * igual a `--nav-height`, ni un píxel más.
+ */
+.nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: var(--nav-height);
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+  padding: 8px 8px calc(var(--safe-bottom) + 8px);
+  background: color-mix(in srgb, var(--jelly-color-background-surface) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid var(--jelly-color-border-default);
+}
+
+.navItem {
+  flex: 1;
+  /* Alto fijo: es lo que hace que `--nav-height` sea exacto y el hueco que le
+     reserva el scroller cuadre al píxel. */
+  height: var(--nav-item-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--jelly-color-foreground-muted);
+  font: inherit;
+  font-size: 11px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.navItem[aria-current="page"] {
+  color: var(--jelly-color-foreground-on-accent);
+  background: var(--jelly-color-background-accent);
+  font-weight: 600;
+}
+
+.navIcon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/*
+ * Sin desenfoque de fondo, una superficie semitransparente deja leer el texto
+ * que pasa por detrás. Mejor quitar la franja y que la barra sea opaca.
+ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .edge {
+    display: none;
+  }
+
+  .nav {
+    background: var(--jelly-color-background-surface);
+  }
+}
